@@ -50,7 +50,7 @@ const CAST = {priya:["Priya","Tech lead",205], arjun:["Arjun","Finance",28], rav
 const Q = window.QUEST = {data:{}, zones:ZONES, zone(id, def){ this.data[id] = def; }, more(id, levels){ const Z = this.data[id]; if (Z) Z.levels.push(...levels); }};
 const ld = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch(e){ return d; } };
 const raw = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
-const DEF_P = () => ({stars:{}, cards:{}, lv:{}, last:null, ms:{}, iv:{}, cs:{}, wk:{}, sd:{}, rd:{}, ach:{}, chest:{}});
+const DEF_P = () => ({stars:{}, cards:{}, lv:{}, last:null, ms:{}, iv:{}, cs:{}, wk:{}, sd:{}, rd:{}, ach:{}, chest:{}, dp:{}, dg:{}});
 const DEF_PR = () => ({xp:0, streak:0, last:null});
 let NS = "";
 const KQ = () => "dagdeep-quest-v1" + NS, KP = () => "dagdeep-profile-v1" + NS;
@@ -156,6 +156,49 @@ function addXP(n){
   save(); if ((PR.streak || 0) >= 3) unlock("streak3");
   const after = rank(PR.xp).name;
   if (after !== before){ toast(`Promoted to <b>${esc(after)}</b>`); confetti(); }
+  goalBump("xp", n);
+}
+/* ---- Daily goals: a new day starts at 6:00 AM local time ---- */
+const pad2 = n => String(n).padStart(2, "0");
+const dayKey = (t = Date.now()) => { const d = new Date(t - 6 * 36e5); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const GOALS = [["solve", "🔥", "Solve today's problem", 1], ["xp", "⚡", "Earn 50 XP", 50], ["read", "📘", "Read 3 concepts", 3]];
+const CHEERS = ["One goal down. That's how streaks are built. 💪", "Nice. Small wins every day add up to big skills.", "You showed up today. That's the hardest part.", "Look at you go! Future-you in the interview says thanks.", "Momentum unlocked. Keep it rolling.", "That's progress you can feel. 🚀", "Consistency beats intensity, and you're being consistent.", "Brain: upgraded. ✨", "Another brick in your data-engineering wall. 🧱", "Proud of this one. Keep going!"];
+const PERFECT = ["All three goals done. That is what a great day of prep looks like. 🏆", "Full ring! You did everything you set out to do today. 🎉", "Every goal ticked. Rest easy, champion. 🌟"];
+function dg(){ const k = dayKey(); if (!P.dg || P.dg.d !== k) P.dg = {d:k, xp:0, read:0, solve:0, hit:{}}; P.dg.hit = P.dg.hit || {}; return P.dg; }
+function goalBump(key, n = 1){ const g = dg(); g[key] = (g[key] || 0) + n; checkGoals(); }
+function checkGoals(){
+  const g = dg(), newly = GOALS.filter(([k, , , need]) => (g[k] || 0) >= need && !g.hit[k]);
+  if (!newly.length) return;
+  newly.forEach(([k]) => g.hit[k] = 1);
+  const done = Object.keys(g.hit).length;
+  if (done === GOALS.length){ P.dp.perfect = (P.dp.perfect || 0) + 1; unlock("perfect"); }
+  save();
+  newly.forEach((G, i) => setTimeout(() => goalPop(G, Object.keys(g.hit).length - (newly.length - 1 - i)), i * 2600));
+  const w = document.getElementById("qToday"); if (w) w.outerHTML = todayCard();
+}
+const ring = (done, size = 64) => { const r = size / 2 - 6, c = 2 * Math.PI * r, seg = c / GOALS.length;
+  return `<svg class="q-ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${GOALS.map((_, i) => `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="7" stroke-linecap="round" class="${i < done ? "on" : ""}" stroke-dasharray="${seg - 6} ${c - seg + 6}" stroke-dashoffset="${-i * seg}" transform="rotate(-90 ${size / 2} ${size / 2})"/>`).join("")}</svg>`; };
+function goalPop([k, ic, label], n){
+  const all = n >= GOALS.length, pick = a => a[Math.floor(Math.random() * a.length)];
+  const old = document.querySelector(".q-goalpop"); if (old) old.remove();
+  const el = document.createElement("div"); el.className = "q-goalpop" + (all ? " all" : ""); el.setAttribute("role", "status");
+  el.innerHTML = `<div class="q-gp-ring">${ring(n, 72)}<span>${all ? "🌟" : ic}</span></div>
+    <div><small>${all ? "Daily goals complete" : `Goal ${n} of ${GOALS.length} done`}</small><b>${all ? "Perfect day!" : esc(label)}</b><p>${esc(all ? pick(PERFECT) : pick(CHEERS))}</p></div>
+    <button class="q-gp-x" aria-label="Close">✕</button>`;
+  document.body.appendChild(el); confetti(); if (all) setTimeout(confetti, 450);
+  const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 400); };
+  el.querySelector(".q-gp-x").onclick = close; setTimeout(close, all ? 7000 : 5000);
+}
+function dpStreak(){ const d = P.dp || {}, today = dayKey(), y = dayKey(Date.now() - 864e5);
+  return d.l === today || d.l === y ? d.s || 0 : 0; }
+function todayCard(){
+  const g = dg(), n = Object.keys(g.hit).length, st = dpStreak(), solved = (P.dp.l === dayKey());
+  return `<section class="q-today" id="qToday">
+    <div class="q-td-ring">${ring(n)}<b>${n}/${GOALS.length}</b></div>
+    <div class="q-td-goals"><small class="q-eyebrow">Today's goals · resets 6:00 AM</small>
+      ${GOALS.map(([k, ic, label, need]) => `<span class="${g.hit[k] ? "on" : ""}">${g.hit[k] ? "✅" : ic} ${esc(label)}${need > 1 ? ` <em>${Math.min(g[k] || 0, need)}/${need}</em>` : ""}</span>`).join("")}</div>
+    <a class="q-td-go" href="#daily"><span class="q-flame ${st ? "" : "off"}">🔥<b>${st}</b></span><span>${solved ? "Solved ✓<small>See you tomorrow</small>" : "Daily problem<small>Keep your streak</small>"}</span></a>
+  </section>`;
 }
 const zoneWait = {};
 function needZone(id, cb, tries = 0){
@@ -187,6 +230,8 @@ const unlocked = (id, li) => li === 0 || (P.stars[id] || {})[li - 1] > 0;
 
 /* ================= Achievements ================= */
 const ACH = [
+  ["perfect","🌟","Perfect day","Hit all three daily goals in one day"],
+  ["daily7","📅","Habit formed","Solve the daily problem 7 days in a row"],
   ["first","🎬","Opening night","Finish your first story mission"],
   ["flawless","💎","Flawless","Three stars on a mission"],
   ["comeback","🔥","Comeback kid","Finish a mission after 3+ wrong calls"],
@@ -305,6 +350,7 @@ function mapView(){
       <div class="q-statrow"><span><b>${esc(r.name)}</b><small>rank</small></span><span><b>${PR.xp.toLocaleString()}</b><small>XP</small></span><span><b>${PR.streak || 0}</b><small>day streak</small></span><span><b>${achN}/${ACH.length}</b><small>trophies</small></span></div>
       <div class="q-bar" title="${r.next ? (r.next[0] - PR.xp) + " XP to " + r.next[1] : ""}"><span style="width:${pct}%"></span></div>
     </section>
+    ${todayCard()}
     ${nx ? `<a class="q-next" id="qNext" href="#mis-${nx.z}-${nx.i}"><span class="q-next-ic">${nx.M ? nx.M.icon : "🎬"}</span><div><small>${nx.i ? "Continue" : "Start here"} · ${esc(ZMAP[nx.z].title)} · mission ${nx.i + 1}</small><b>${nx.M ? esc(nx.M.title) : "Story mission"}</b>${nx.M ? `<p>${fm(nx.M.setup)}</p>` : ""}</div><span class="q-next-go">▶</span></a>` : ""}
     ${homeWork()}
     <div class="q-homepair"><a class="q-ivhome" href="#interview"><span>🎤</span><div><b>Mock interviews</b><small>A full round for every topic, with model answers</small></div><span class="q-next-go">▶</span></a>
@@ -343,7 +389,7 @@ function zoneView(id, tab){
     root().querySelectorAll(".q-card.got").forEach(b => b.onclick = () => b.classList.toggle("open"));
     root().querySelectorAll(".q-cread").forEach(b => b.onclick = e => {
       e.preventDefault(); P.rd[id] = P.rd[id] || {}; const k = b.dataset.k, on = !P.rd[id][k];
-      if (on) P.rd[id][k] = 1; else delete P.rd[id][k]; save();
+      if (on){ P.rd[id][k] = 1; goalBump("read"); } else delete P.rd[id][k]; save();
       b.setAttribute("aria-pressed", on); b.textContent = on ? "✓ Understood" : "Mark as understood";
       b.closest(".q-concept").classList.toggle("read", on);
       const n = Object.keys(P.rd[id]).length, tot = root().querySelectorAll(".q-concept").length, pg = root().querySelector(".q-lprog");
@@ -553,7 +599,7 @@ ROUND.learn = (r, st, c) => {
       <p class="q-recall-q">Did you have it?</p>
       <div class="q-recall-b"><button class="btn big solid" data-k="1"><kbd>1</kbd> ✅ I knew it</button><button class="btn big" data-k="2"><kbd>2</kbd> 🤔 Shaky</button></div>`;
     const rate = ok => {
-      if (ok) rd[key] = 1; else { delete rd[key]; toast("Added to review: it's unticked in 📘 Concepts"); }
+      if (ok){ if (!rd[key]) goalBump("read"); rd[key] = 1; } else { delete rd[key]; toast("Added to review: it's unticked in 📘 Concepts"); }
       save(); c.collect(r);
     };
     st.querySelectorAll(".q-recall-b button").forEach(b => b.onclick = () => rate(b.dataset.k === "1"));
@@ -1700,7 +1746,7 @@ function aboutView(){
   window.scrollTo(0, 0);
 }
 
-Q._ = {esc, fm, md, root, stars, save, P, PR, addXP, toast, confetti, unlock, shuffle, reduce, ZMAP, refList, needZones, refZones, setKeys};
+Q._ = {esc, fm, md, root, stars, save, P, PR, addXP, toast, confetti, unlock, shuffle, reduce, ZMAP, refList, needZones, refZones, setKeys, dayKey, dg, goalBump, dpStreak, todayCard, ring, GOALS};
 window.loadQuest = function(h){ try { loadQuestInner(h); } catch(e){ showError(e); } };
 function loadQuestInner(h){
   if (typeof showMode === "function") showMode("courses");
@@ -1713,6 +1759,13 @@ function loadQuestInner(h){
   else if ((m = h.match(/^case-([a-z]+)-(\d+)$/))) caseView(m[1], +m[2]);
   else if ((m = h.match(/^work-([a-z]+)-(\d+)$/))) workView(m[1], +m[2]);
   else if (h === "interview") ivHub();
+  else if (/^daily(\/[\d-]+)?$/.test(h)){
+    const go = () => Q.daily.route(h);
+    if (Q.daily) go();
+    else { root().innerHTML = `<div class="q-wrap"><p class="muted">Loading…</p></div>`; const fail = () => { root().innerHTML = `<div class="q-wrap"><p>Couldn't load the daily problem. Check your connection and refresh.</p></div>`; };
+      const load = (src, cb) => { const sc = document.createElement("script"); sc.src = src; sc.onload = cb; sc.onerror = fail; document.head.appendChild(sc); };
+      load("daily-data.js", () => load("daily.js", go)); }
+  }
   else if (h === "about") aboutView();
   else if (/^(design(\/.*)?|sd-[a-z0-9-]+)$/.test(h)){
     // System design lives in design.js, loaded on first visit.

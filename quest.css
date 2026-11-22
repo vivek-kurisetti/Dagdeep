@@ -864,3 +864,68 @@ button.q-prl:hover{outline:1px solid var(--hc); outline-offset:-1px}
 .q-dq{padding:10px 14px; border-radius:14px; border:1px dashed var(--line)} .q-dq summary{cursor:pointer; font-weight:700} .q-dq p{margin:8px 0 0; line-height:1.6}
 .q-dive{grid-template-columns:minmax(0,1fr)} .q-dsec{min-width:0; overflow-wrap:anywhere} .q-dsec .q-code{max-width:100%; overflow-x:auto}
 .q-cbody,.q-studyl{min-width:0; max-width:100%}
+/* ===== Daily goals + daily prep ===== */
+.q-ring circle{stroke:color-mix(in srgb, var(--ink) 12%, transparent); transition:stroke .4s}
+.q-ring circle.on{stroke:#ff8a00}
+.q-today{display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; margin:14px 0; padding:14px 16px; border-radius:20px; background:var(--surface); border:1px solid var(--line)}
+.q-td-ring{position:relative; width:64px; height:64px} .q-td-ring b{position:absolute; inset:0; display:grid; place-items:center; font:800 .95rem var(--display)}
+.q-td-goals{display:grid; gap:3px; min-width:0} .q-td-goals span{font-size:.9rem} .q-td-goals span.on{color:var(--muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--ink) 30%, transparent)}
+.q-td-goals em{font-style:normal; font-size:.78rem; color:var(--muted); margin-left:4px}
+.q-td-go{display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:16px; background:linear-gradient(135deg, #ff8a00, #ff3d6e); color:#fff; text-decoration:none; font-weight:800; line-height:1.15}
+.q-td-go small{display:block; font-weight:600; opacity:.9; font-size:.75rem}
+.q-flame{display:grid; place-items:center; font-size:1.4rem; line-height:1} .q-flame b{font-size:.8rem} .q-flame.off{filter:grayscale(1); opacity:.7}
+@media (max-width:620px){ .q-today{grid-template-columns:auto 1fr} .q-td-go{grid-column:1 / -1; justify-content:center} }
+.q-goalpop{position:fixed; left:50%; bottom:22px; translate:-50% 0; z-index:120; width:min(440px, calc(100vw - 24px)); display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:14px 16px; border-radius:22px; background:var(--surface); border:2px solid #ff8a00; box-shadow:0 18px 50px -12px rgba(0,0,0,.45); animation:qPop .5s cubic-bezier(.2,1.4,.4,1) both; transition:opacity .4s, translate .4s}
+.q-goalpop.out{opacity:0; translate:-50% 20px}
+.q-goalpop.all{border-color:#ffc400; background:linear-gradient(135deg, color-mix(in srgb, #ffc400 18%, var(--surface)), var(--surface))}
+.q-goalpop small{font:800 .7rem var(--body); letter-spacing:.08em; text-transform:uppercase; color:#ff8a00} .q-goalpop b{display:block; font:900 1.1rem var(--display)} .q-goalpop p{margin:2px 0 0; font-size:.9rem; color:var(--muted)}
+.q-gp-ring{position:relative; width:72px; height:72px} .q-gp-ring span{position:absolute; inset:0; display:grid; place-items:center; font-size:1.7rem; animation:qBounce 1s .2s both}
+.q-gp-x{align-self:start; background:none; border:0; color:var(--muted); font-size:1rem; cursor:pointer; padding:4px}
+@keyframes qPop{from{opacity:0; transform:scale(.6) translateY(30px)} to{opacity:1; transform:none}}
+@keyframes qBounce{0%{transform:scale(0)} 60%{transform:scale(1.35)} 100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){ .q-goalpop, .q-gp-ring span{animation:none} }
+.q-daily h1{margin:.1em 0}
+.q-dhead{display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center; margin:8px 0 6px}
+.q-flamebig{display:grid; place-items:center; width:96px; height:96px; border-radius:26px; background:linear-gradient(135deg, #ff8a00, #ff3d6e); color:#fff; font-size:2rem; line-height:1; box-shadow:0 12px 30px -10px #ff3d6e}
+.q-flamebig b{font:900 1.5rem var(--display)} .q-flamebig small{font-size:.65rem; font-weight:700; opacity:.9}
+.q-flamebig.off{background:var(--surface); color:var(--muted); border:1px solid var(--line); box-shadow:none; filter:grayscale(1)}
+.q-week{display:flex; gap:6px; margin:8px 0 4px} .q-week span{width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:.72rem; font-weight:800; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--muted)}
+.q-week span.on{background:#ff8a00; color:#fff} .q-week span.now{outline:2px solid #ff8a00; outline-offset:2px}
+.q-dcard{margin:16px 0; padding:20px; border-radius:22px; background:var(--surface); border:1px solid var(--line); min-width:0}
+.q-dcard h2{margin:.3em 0; font:900 1.4rem var(--display)}
+.q-dmeta{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.82rem; color:var(--muted)}
+.q-dtype{padding:4px 10px; border-radius:999px; background:color-mix(in srgb, #ff8a00 15%, transparent); color:#c25e00; font-weight:800}
+.q-ddone{color:#1a9e5c; font-weight:800}
+.q-dprompt p{line-height:1.6}
+.q-dschema{padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--ink) 4%, transparent); margin:10px 0} .q-dschema p{margin:4px 0 8px; font-size:.88rem}
+.q-dtab{margin:4px 0} .q-dtab summary{cursor:pointer; font-size:.88rem} .q-dtab summary span{display:block; color:var(--muted); font-size:.8rem; margin-left:18px} .q-dtab summary i{font-style:normal; opacity:.6}
+.q-dtbl{overflow-x:auto; max-width:100%; margin:6px 0} .q-dtbl table{border-collapse:collapse; font:.8rem/1.4 var(--mono, ui-monospace, monospace); white-space:nowrap}
+.q-dtbl th,.q-dtbl td{padding:4px 10px; border-bottom:1px solid var(--line); text-align:left} .q-dtbl th{background:color-mix(in srgb, var(--ink) 6%, transparent)}
+.q-dlab{display:block; font-weight:800; margin:12px 0 4px}
+.q-dsql,.q-dtxt{width:100%; box-sizing:border-box; padding:12px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:.9rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize:vertical}
+.q-dtxt{font-family:var(--body)}
+.q-dsql:focus,.q-dtxt:focus{outline:2px solid #ff8a00; outline-offset:1px}
+.q-dbtns{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0} .q-dbtns small{opacity:.6; font-weight:500}
+.q-derr,.q-dhint{padding:10px 12px; border-radius:12px; margin:8px 0; font-size:.9rem} .q-derr{background:color-mix(in srgb, #e74c3c 12%, transparent)} .q-dhint{background:color-mix(in srgb, #f5b041 16%, transparent)}
+.q-dopts{display:grid; gap:10px; margin-top:10px}
+.q-dopt{display:grid; grid-template-columns:auto 1fr; gap:10px; text-align:left; padding:14px; border-radius:16px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; cursor:pointer; line-height:1.45}
+.q-dopt kbd{opacity:.5} .q-dopt:hover:not(:disabled){border-color:#ff8a00}
+.q-dopt.best{border-color:#1a9e5c; background:color-mix(in srgb, #1a9e5c 8%, var(--bg))} .q-dopt.meh{border-color:#f5b041} .q-dopt.no{opacity:.75}
+.q-dopt.picked{box-shadow:0 0 0 3px color-mix(in srgb, #ff8a00 40%, transparent)}
+.q-dwhy{grid-column:1 / -1; color:var(--muted); font-size:.85rem}
+.q-dcode{border-radius:14px; overflow:hidden; border:1px solid var(--line); margin:8px 0; background:var(--bg)}
+.q-dline{display:grid; grid-template-columns:2.2em 1fr; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); padding:7px 10px; cursor:pointer; font:inherit}
+.q-dline i{font-style:normal; opacity:.45; font-size:.8rem} .q-dline code{white-space:pre-wrap; word-break:break-word; font-size:.84rem; background:none}
+.q-dline:hover:not(:disabled){background:color-mix(in srgb, #ff8a00 8%, transparent)} .q-dline.hit{background:color-mix(in srgb, #1a9e5c 16%, transparent)} .q-dline.miss{background:color-mix(in srgb, #e74c3c 10%, transparent); opacity:.7}
+.q-dest{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0} .q-dest input{width:180px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:700 1.05rem var(--body)}
+.q-dord{display:grid; gap:6px; padding-left:22px} .q-dord li.ph{color:var(--muted)} .q-dord li.ok button{border-color:#1a9e5c} .q-dord li.bad button{border-color:#e74c3c}
+.q-dord button,.q-dpool button{width:100%; text-align:left; padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; cursor:pointer}
+.q-dpool{display:grid; gap:6px; margin:10px 0} .q-dpool button{border-style:dashed}
+.q-dres{margin-top:16px; padding:16px; border-radius:18px; border:1px solid var(--line); background:color-mix(in srgb, #1a9e5c 6%, var(--bg))} .q-dres.learn{background:color-mix(in srgb, #3498db 6%, var(--bg))}
+.q-dres-h{display:flex; gap:12px; align-items:center} .q-dres-h > span{font-size:2rem} .q-dres-h b{font:900 1.15rem var(--display); display:block} .q-dres-h small{color:var(--muted)}
+.q-dexp,.q-dans,.q-dcheck{margin-top:12px} .q-dexp h4,.q-dans h4,.q-dcheck h4{margin:0 0 4px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.q-dcheck{display:grid; gap:4px} .q-dcheck span{font-size:.9rem} .q-dcheck span:not(.on){color:var(--muted)}
+.q-dans pre{white-space:pre-wrap; word-break:break-word}
+.q-darch{margin:18px 0} .q-darch summary{cursor:pointer; font-weight:800} .q-darch > div{display:grid; gap:6px; margin-top:10px}
+.q-darch a{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:inherit; text-decoration:none} .q-darch a small{color:var(--muted)}
+@media (max-width:620px){ .q-dhead{grid-template-columns:1fr} .q-flamebig{width:78px; height:78px} .q-darch a{grid-template-columns:auto 1fr} .q-darch a small{grid-column:2} }

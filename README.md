@@ -27,6 +27,10 @@ LLM fundamentals · RAG · LangChain · LangGraph · LangSmith · Agentic AI · 
 
 Plus the **Data flow player**: animated, step-by-step views of how Spark splits a job into stages and tasks across a shuffle; reads and writes in PostgreSQL (MVCC, WAL, shared buffers), MySQL (InnoDB) and Amazon Redshift (slices, DISTKEY, zone maps); Apache Iceberg; and a MySQL → Debezium → Kafka → Flink → Iceberg CDC pipeline.
 
+**Daily interview prep** (`#daily`): one problem a day, rotating through different kinds: write real SQL against a sample database (runs in the browser with sql.js and is checked against a reference query), design decisions, find-the-bug, back-of-envelope estimates, explain-it-in-words, order-the-steps and quick checks. A streak, a 7-day view and an archive of past problems for practice. A new problem unlocks at 6:00 AM.
+
+**Daily goals**: solve the daily problem, earn 50 XP, read 3 concepts. Each goal met triggers a celebration; all three is a Perfect day.
+
 Progress is saved in the visitor's browser.
 
 ## Files
