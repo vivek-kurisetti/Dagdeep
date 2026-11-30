@@ -193,3 +193,14 @@ python3 -m http.server 8000
 ## Deploy
 
 GitHub Pages deploys on every push to `main` via `.github/workflows/pages.yml` (it copies `index.html`, `*.js`, `*.css` and `zones/`). Any static host works too (Netlify, Cloudflare Pages, Vercel: no build command, output directory `/`).
+
+### Reliability
+- **SQL answers are checked on hidden datasets** with edge cases (NULLs, ties, duplicates, groups with no rows), not just the visible sample. Known wrong queries are kept per problem and CI fails if one ever passes.
+- **Streaks you can trust:** progress from several devices is merged inside a Firestore transaction (nothing is overwritten), streak freezes (one per 7-day streak, max 2) cover missed days, and the day is computed from the server's clock if the device clock is off.
+- **Tests gate every deploy:** `tests/validate.mjs` (every concept has deep notes, every daily problem is well-formed, SQL reference queries run on all datasets, flows reference real nodes) and `tests/smoke.mjs` (Playwright on the minified build: home, all 26 concept pages, every daily problem type, a data flow, no sideways scrolling).
+- **Fresh caches:** the service worker cache name is stamped with the commit id on each deploy.
+- **Error reports:** front-end errors from signed-in users are written to the Firestore `errors` collection (see `firestore.rules`).
+- **Report a problem:** every concept and daily problem links to a pre-filled GitHub issue.
+- **Optional AI grading** for "Explain it" answers: see `functions/README.md` (needs the Firebase Blaze plan).
+
+Publish the rules with `firebase deploy --only firestore:rules` (or paste `firestore.rules` into the Firebase console).

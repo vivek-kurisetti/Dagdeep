@@ -41,15 +41,24 @@ if (!cfg || !cfg.apiKey){
     window.DAGDEEP_AUTH = {state:"ready", configured:true, inApp, message, signIn, signOut:() => A.signOut(auth)};
     A.getRedirectResult(auth).catch(e => { if (e && e.code) Q.toastMsg && Q.toastMsg("⚠️ " + message(e)); });
     A.onAuthStateChanged(auth, async user => {
-      if (!user){ if (Q.account) Q.useGuest(); return; }
+      if (!user){ Q.idToken = null; Q.cloudLog = null; if (Q.account) Q.useGuest(); return; }
       const ref = F.doc(db, "users", user.uid);
       let cloud = null;
       Q.sync = {state:"loading"};
       try { const snap = await F.getDoc(ref); if (snap.exists()) cloud = snap.data(); Q.sync = {state:"ok", at:Date.now()}; }
       catch(e){ console.warn("Progress load failed", e); Q.sync = {state:"error", code:e.code}; }
-      Q.cloud = {save:state => F.setDoc(ref, {quest:state.quest, profile:state.profile, name:user.displayName || "", updatedAt:F.serverTimestamp()})
+      // Save inside a transaction: read the cloud copy, merge it with this device's progress, write the result.
+      // Two devices can then never overwrite each other's progress or streak.
+      Q.cloud = {save:() => F.runTransaction(db, async tx => {
+          const snap = await tx.get(ref);
+          const st = Q.mergeCloud(snap.exists() ? snap.data() : null);
+          tx.set(ref, {quest:st.quest, profile:st.profile, name:user.displayName || "", updatedAt:F.serverTimestamp()});
+        })
         .then(() => { Q.sync = {state:"ok", at:Date.now()}; })
         .catch(e => { console.warn("Progress save failed", e); Q.sync = {state:"error", code:e.code}; })};
+      Q.idToken = () => user.getIdToken();
+      Q.cloudLog = e => F.addDoc(F.collection(db, "errors"), Object.assign({}, e, {uid:user.uid, at:F.serverTimestamp()})).catch(() => {});
+      (Q.errors || []).forEach(e => Q.cloudLog(e));
       Q.useAccount({uid:user.uid, displayName:user.displayName, email:user.email, photoURL:user.photoURL}, cloud);
     });
   } catch(e){

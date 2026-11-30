@@ -85,6 +85,8 @@ Q.useAccount = (user, cloud) => {
   const gq = raw("dagdeep-quest-v1"), gp = raw("dagdeep-profile-v1");
   NS = ":" + user.uid; Q.account = user;
   let q = cloud && cloud.quest, pr = cloud && cloud.profile;
+  const lq0 = raw(KQ()), lp0 = raw(KP());
+  if (q && lq0){ const m = mergeState(lq0, lp0, q, pr); q = m.q; pr = m.p; }   // this device's copy + cloud copy
   if (!q){
     const lq = raw(KQ()), lp = raw(KP());
     if (lq){ q = lq; pr = lp; }
@@ -92,6 +94,34 @@ Q.useAccount = (user, cloud) => {
   }
   swap(P, cleanP(q)); swap(PR, cleanPR(pr));
   save(); drawAcct(); rerender();
+};
+/* Cross-device merge: progress only ever grows, and the streak comes from whichever copy saw the latest day. */
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+function mergeVal(a, b){
+  if (a === undefined || a === null) return b; if (b === undefined || b === null) return a;
+  if (Array.isArray(a) && Array.isArray(b)) return [...new Set([...a, ...b])];
+  if (isObj(a) && isObj(b)){ const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mergeVal(a[k], b[k])); return o; }
+  if (typeof a === "number" && typeof b === "number") return Math.max(a, b);
+  if (typeof a === "boolean") return a || b;
+  return a;
+}
+const newer = (a, b, k) => ((b && b[k]) || "") > ((a && a[k]) || "") ? b : a;
+function mergeState(lq, lp, cq, cp){
+  const q = mergeVal(lq || {}, cq || {}), p = mergeVal(lp || {}, cp || {});
+  if (lq && cq){
+    q.dg = (lq.dg && cq.dg && lq.dg.d === cq.dg.d) ? mergeVal(lq.dg, cq.dg) : newer(lq.dg || {}, cq.dg || {}, "d");
+    const nd = newer(lq.dp || {}, cq.dp || {}, "l");
+    q.dp = Object.assign(q.dp || {}, {s:nd.s || 0, l:nd.l || null, fz:nd.fz || 0});
+  }
+  if (lp && cp){ const np = newer(lp, cp, "last"); p.streak = np.streak || 0; p.last = np.last || null; }
+  return {q, p};
+}
+Q.merge = mergeState;
+// Called by auth.js inside a Firestore transaction before each cloud save.
+Q.mergeCloud = cloud => {
+  if (cloud && cloud.quest){ const m = mergeState(P, PR, cloud.quest, cloud.profile); swap(P, cleanP(m.q)); swap(PR, cleanPR(m.p));
+    try { localStorage.setItem(KQ(), JSON.stringify(P)); localStorage.setItem(KP(), JSON.stringify(PR)); } catch(e){} }
+  return {quest:P, profile:PR};
 };
 Q.useGuest = () => {
   NS = ""; Q.account = null; Q.cloud = null;
@@ -160,7 +190,10 @@ function addXP(n){
 }
 /* ---- Daily goals: a new day starts at 6:00 AM local time ---- */
 const pad2 = n => String(n).padStart(2, "0");
-const dayKey = (t = Date.now()) => { const d = new Date(t - 6 * 36e5); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+// Clock guard: if this device's clock is off by more than 5 minutes, use the web server's Date header instead.
+let clockOff = 0; const now = () => Date.now() + clockOff;
+try { fetch("robots.txt", {method:"HEAD", cache:"no-store"}).then(r => { const t = Date.parse(r.headers.get("Date") || ""); if (t){ const off = t - Date.now(); if (Math.abs(off) > 3e5){ clockOff = off; Q.clockFixed = true; } } }).catch(() => {}); } catch(e){}
+const dayKey = (t = now()) => { const d = new Date(t - 6 * 36e5); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const GOALS = [["solve", "🔥", "Solve today's problem", 1], ["xp", "⚡", "Earn 50 XP", 50], ["read", "📘", "Read 3 concepts", 3]];
 const CHEERS = ["One goal down. That's how streaks are built. 💪", "Nice. Small wins every day add up to big skills.", "You showed up today. That's the hardest part.", "Look at you go! Future-you in the interview says thanks.", "Momentum unlocked. Keep it rolling.", "That's progress you can feel. 🚀", "Consistency beats intensity, and you're being consistent.", "Brain: upgraded. ✨", "Another brick in your data-engineering wall. 🧱", "Proud of this one. Keep going!"];
 const PERFECT = ["All three goals done. That is what a great day of prep looks like. 🏆", "Full ring! You did everything you set out to do today. 🎉", "Every goal ticked. Rest easy, champion. 🌟"];
@@ -189,7 +222,16 @@ function goalPop([k, ic, label], n){
   const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 400); };
   el.querySelector(".q-gp-x").onclick = close; setTimeout(close, all ? 7000 : 5000);
 }
-function dpStreak(){ const d = P.dp || {}, today = dayKey(), y = dayKey(Date.now() - 864e5);
+function applyFreeze(){
+  // Streak freezes (earned every 7 days, max 2) cover up to 2 missed days automatically.
+  const d = P.dp || {}; if (!d.l || !d.fz) return;
+  const today = dayKey(), y = dayKey(now() - 864e5); if (d.l >= y) return;
+  const missed = []; for (let t = Date.parse(d.l + "T12:00:00") + 864e5; ; t += 864e5){ const k = dayKey(t + 6 * 36e5); if (k >= today) break; missed.push(k); if (missed.length > 3) break; }
+  if (!missed.length || missed.length > d.fz) return;
+  d.fzd = d.fzd || {}; missed.forEach(k => d.fzd[k] = 1); d.fz -= missed.length; d.l = y; save();
+  toast(`❄️ Streak freeze used for ${missed.length} missed day${missed.length > 1 ? "s" : ""}. Your ${d.s}-day streak is safe!`);
+}
+function dpStreak(){ applyFreeze(); const d = P.dp || {}, today = dayKey(), y = dayKey(now() - 864e5);
   return d.l === today || d.l === y ? d.s || 0 : 0; }
 function todayCard(){
   const g = dg(), n = Object.keys(g.hit).length, st = dpStreak(), solved = (P.dp.l === dayKey());
@@ -220,7 +262,7 @@ function needZone(id, cb, tries = 0){
 }
 // Last line of defence: show a friendly message instead of a blank or half-drawn page.
 function showError(e){
-  console.error(e);
+  console.error(e); if (Q.report) Q.report(e && e.message || e, "page", e && e.stack);
   const r = root(); if (!r) return;
   r.innerHTML = `<div class="q-wrap q-errbox"><h2>Something went wrong on this page</h2><p class="muted">Your progress is saved. Try again, or go back home.</p><div class="q-res-b"><button class="btn big solid" data-retry>Try again</button><a class="btn big" href="#play">Home</a></div><details><summary>Details</summary><pre>${esc(String(e && (e.stack || e.message) || e)).slice(0, 800)}</pre></details></div>`;
   const b = r.querySelector("[data-retry]"); if (b) b.onclick = () => location.reload();
@@ -416,7 +458,7 @@ function conceptsPanel(id, Z){
       return `${head}<section class="q-lsec"><header><span>${li + 1}</span><div><b>${esc(L.t)}</b><small>${ls.length} concept${ls.length > 1 ? "s" : ""} · <a href="#lvl-${id}-${li}">practise in drill ${li + 1}</a></small></div></header>
       ${ls.map(([r, ri]) => { const k = `${li}.${ri}`, on = !!rd[k];
         return `<details class="q-concept ${on ? "read" : ""}"><summary><span class="q-cdot">${on ? "✓" : ""}</span><div><b>${fm(r[1])}</b><small>${esc(String(r[2]).replace(/<[^>]+>|[*«»]/g, "").slice(0, 110))}…</small></div></summary>
-          <div class="q-cbody">${learnHTML(r, false, id)}<button class="btn q-cread" data-k="${k}" aria-pressed="${on}">${on ? "✓ Understood" : "Mark as understood"}</button></div></details>`; }).join("")}</section>`; }).join("")}
+          <div class="q-cbody">${learnHTML(r, false, id)}<button class="btn q-cread" data-k="${k}" aria-pressed="${on}">${on ? "✓ Understood" : "Mark as understood"}</button><a class="q-creport" target="_blank" rel="noopener" href="https://github.com/vivek-kurisetti/Dagdeep/issues/new?${esc(new URLSearchParams({title:`[concept] ${id}: ${r[1]}`, labels:"content", body:`**Concept:** ${id} → ${r[1]}\n**Page:** ${location.origin}${location.pathname}#learn-${id}-${li}\n\n**What looks wrong or outdated?**\n\n**Source / correct info (if you have one):**\n`}).toString())}">🚩 Report a problem with this concept</a></div></details>`; }).join("")}</section>`; }).join("")}
     <div class="q-lnext"><b>Ready to use it?</b><div>${Z.missions ? `<button class="btn big solid q-lgo" data-t="missions">🎬 Play the missions →</button>` : ""}<button class="btn big q-lgo" data-t="drills">🏋️ Drills</button><button class="btn big q-lgo" data-t="debug">💼 Real work</button></div></div>`;
 }
 function zonePanel(id, Z, tab, got){
@@ -1746,7 +1788,18 @@ function aboutView(){
   window.scrollTo(0, 0);
 }
 
-Q._ = {esc, fm, md, root, stars, save, P, PR, addXP, toast, confetti, unlock, shuffle, reduce, ZMAP, refList, needZones, refZones, setKeys, dayKey, dg, goalBump, dpStreak, todayCard, ring, GOALS};
+Q._ = {esc, fm, md, root, stars, save, P, PR, addXP, toast, confetti, unlock, shuffle, reduce, ZMAP, refList, needZones, refZones, setKeys, dayKey, dg, goalBump, dpStreak, todayCard, ring, GOALS, now};
+/* Error reporting: keep the last few errors; auth.js ships them to Firestore (errors/) for signed-in users. */
+(() => { let sent = 0; const seen = new Set();
+  const report = (msg, src, stack) => { try {
+    msg = String(msg || "").slice(0, 300); const key = msg + src; if (!msg || seen.has(key) || sent >= 5) return; seen.add(key); sent++;
+    const e = {msg, src:String(src || "").slice(0, 200), stack:String(stack || "").slice(0, 800), page:location.hash.slice(0, 80), ua:navigator.userAgent.slice(0, 160), v:document.documentElement.dataset.build || "dev"};
+    (Q.errors = Q.errors || []).push(e); if (Q.cloudLog) Q.cloudLog(e);
+  } catch(_){} };
+  window.addEventListener("error", ev => { if (ev.filename && !ev.filename.startsWith(location.origin)) return; report(ev.message, (ev.filename || "") + ":" + (ev.lineno || 0), ev.error && ev.error.stack); });
+  window.addEventListener("unhandledrejection", ev => { const r = ev.reason || {}; if (/firebase|gstatic|google/i.test(String(r.stack || r.message || ""))) return; report(r.message || r, "promise", r.stack); });
+  Q.report = report;
+})();
 window.loadQuest = function(h){ try { loadQuestInner(h); } catch(e){ showError(e); } };
 function loadQuestInner(h){
   if (typeof showMode === "function") showMode("courses");

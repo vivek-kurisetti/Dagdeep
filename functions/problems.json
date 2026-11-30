@@ -1,0 +1,134 @@
+{
+ "w-skew": {
+  "title": "Explain a slow stage",
+  "prompt": "In 3–5 sentences, as if to an interviewer: one task in a Spark stage runs 40 minutes while the other 199 finish in 30 seconds. What's going on, how do you confirm it, and how do you fix it?",
+  "model": "That's data skew: one join or group key has far more rows than the rest, so one task gets a huge partition. I'd confirm it in the Spark UI by comparing median and max task duration and shuffle read size, then check the top keys with a groupBy count (often NULL or one giant merchant). Fixes: enable AQE skew join, broadcast the other side if it's small, filter or separately handle NULL keys, or salt the hot key.",
+  "points": [
+   "Names skew / a hot key",
+   "Confirms in Spark UI (max vs median, shuffle read)",
+   "AQE skew join",
+   "Salting",
+   "Broadcast or filter nulls / bad keys"
+  ]
+ },
+ "w-idempotent": {
+  "title": "Make a consumer idempotent",
+  "prompt": "Explain how you'd make a Kafka → Postgres pipeline produce correct results even when messages are delivered more than once.",
+  "model": "Kafka consumers are at-least-once, so replays will happen. I commit offsets only after the DB transaction succeeds, and make writes idempotent: upsert by a business key (INSERT ... ON CONFLICT) or keep a processed-message table with a unique constraint. To stop an old replayed event overwriting a newer one, I store a version (offset, LSN or updated_at) and only apply newer ones.",
+  "points": [
+   "At-least-once / replays happen",
+   "Upsert / unique key / ON CONFLICT",
+   "Commit offsets after processing",
+   "Ordering / version check",
+   "Transactions or idempotency key"
+  ]
+ },
+ "w-mvcc": {
+  "title": "MVCC in four sentences",
+  "prompt": "Explain Postgres MVCC in 3–4 sentences: how can a long SELECT keep running while other sessions UPDATE the same rows?",
+  "model": "An UPDATE doesn't overwrite a row; it writes a new version and marks the old one with the updating transaction's id (xmax), while the new version gets xmin. Each query reads with a snapshot of which transactions were committed when it started, so it keeps seeing the versions that were visible then. That's why readers don't block writers and vice versa. Old versions become dead tuples that VACUUM later removes.",
+  "points": [
+   "Updates create new row versions",
+   "Snapshot decides visibility",
+   "xmin / xmax",
+   "Readers and writers don't block",
+   "Vacuum removes dead versions"
+  ]
+ },
+ "w-rag-debug": {
+  "title": "Debug a RAG bot",
+  "prompt": "Your RAG assistant gives wrong answers about 25% of the time. Describe how you'd find the cause and fix it.",
+  "model": "First I'd build a labelled eval set of real questions and split failures into retrieval (the right chunk never reached the prompt, measured with recall@k) and generation (it was there but the model ignored it, measured with faithfulness). Traces show what the model actually saw. Retrieval fixes: better parsing and chunking, hybrid keyword + vector search, a reranker. Generation fixes: fewer, better chunks, quote-then-answer prompts and citations. Re-run the eval after every change.",
+  "points": [
+   "Separate retrieval vs generation",
+   "Eval set / recall@k",
+   "Chunking / parsing",
+   "Hybrid search / rerank",
+   "Faithfulness / grounding / traces"
+  ]
+ },
+ "w-iceberg-hive": {
+  "title": "Why Iceberg over Hive tables?",
+  "prompt": "Explain to an interviewer why a team would move from Hive-style folder tables to Apache Iceberg.",
+  "model": "Hive tables are 'whatever files are in a folder', so readers can see half-written data and engines must list directories. Iceberg tracks files in metadata and commits by atomically swapping a pointer, giving ACID writes and fast planning without listing. It supports schema and partition evolution without rewrites, hidden partitioning so users just filter on timestamps, and snapshots for time travel and rollback.",
+  "points": [
+   "Atomic commits / ACID",
+   "Metadata instead of listing",
+   "Schema / partition evolution",
+   "Hidden partitioning",
+   "Time travel / rollback"
+  ]
+ },
+ "w-exactly-once": {
+  "title": "What does exactly-once really mean?",
+  "prompt": "An interviewer asks: 'Does Kafka give you exactly-once?' Give a precise answer.",
+  "model": "Kafka gives exactly-once within Kafka: idempotent producers stop duplicate writes from retries, and transactions let a read-process-write job commit output and consumer offsets atomically, with consumers using read_committed. Outside Kafka, like writing to Postgres or S3, you get at-least-once unless the sink is idempotent or transactional. In practice 'exactly-once' end to end means at-least-once delivery plus idempotent writes keyed by a stable id.",
+  "points": [
+   "Within Kafka via transactions/idempotence",
+   "read_committed consumers",
+   "External sinks need idempotent writes",
+   "Effectively-once = at-least-once + dedupe",
+   "Producer/app retries"
+  ]
+ },
+ "w-oltp-olap": {
+  "title": "OLTP vs OLAP",
+  "prompt": "Explain the difference between an OLTP database and an OLAP warehouse, with an example of each and why you wouldn't swap them.",
+  "model": "OLTP systems like Postgres or MySQL handle many small, concurrent reads and writes of individual rows, optimised with row storage and indexes. OLAP warehouses like Redshift or Snowflake scan and aggregate billions of rows, optimised with columnar storage, compression and pruning. Running heavy analytics on the OLTP primary hurts checkout latency, and using a warehouse for single-row transactions is slow and expensive, so data flows from OLTP to OLAP via CDC or ETL.",
+  "points": [
+   "OLTP: many small transactions / row-oriented",
+   "OLAP: large scans / aggregates / columnar",
+   "Examples (Postgres/MySQL vs Redshift/Snowflake/BigQuery)",
+   "Indexes vs compression / pruning",
+   "Don't run analytics on the primary"
+  ]
+ },
+ "w-quorum": {
+  "title": "Quorums and consistency",
+  "prompt": "Explain how Cassandra (or any quorum system) can give strongly consistent reads with replication factor 3.",
+  "model": "With RF 3, writing at QUORUM (2 replicas) and reading at QUORUM (2) means R + W = 4 > 3, so every read overlaps at least one replica with the latest write, and the newest timestamp wins. Lower levels like ONE are faster and more available but can return stale data. Hinted handoff, read repair and anti-entropy repair bring lagging replicas back in sync.",
+  "points": [
+   "R + W > N",
+   "QUORUM / LOCAL_QUORUM = 2 of 3",
+   "Latency/availability trade-off",
+   "Last-write-wins / timestamps",
+   "Repair / read repair"
+  ]
+ },
+ "w-lambda-kappa": {
+  "title": "Lambda vs Kappa",
+  "prompt": "Compare the Lambda and Kappa architectures and say which you'd pick for a payments analytics platform today.",
+  "model": "Lambda runs a batch layer for accurate history and a speed layer for fresh results, merged at serving time; the cost is two codebases computing the same logic. Kappa uses one streaming pipeline and reprocesses by replaying the log. Today I'd lean Kappa-style with a lakehouse: stream CDC and events into Iceberg, and backfill by replaying Kafka or re-running the same job over historical partitions, keeping one set of logic.",
+  "points": [
+   "Lambda: batch + speed layers",
+   "Kappa: one streaming path, replay",
+   "Duplicate logic is Lambda's cost",
+   "Log retention / replay from Kafka",
+   "A justified choice"
+  ]
+ },
+ "w-injection-defense": {
+  "title": "Defending an agent that reads email",
+  "prompt": "Your agent reads customer emails and can call tools. How do you defend it against prompt injection?",
+  "model": "Assume the model can be tricked. I'd keep the email as clearly delimited untrusted data, ideally processed by a step with no tools; scope tools in code (identity from the session, limits, read-only where possible); require human approval for irreversible actions like refunds; remove exfiltration paths such as arbitrary URL fetches or remote images; and keep red-team cases as regression tests with logging of every tool call.",
+  "points": [
+   "Treat email as untrusted data / delimit",
+   "Least privilege tools / scope in code",
+   "Human approval for risky actions",
+   "Limit exfiltration / egress",
+   "Monitoring / red-team / evals"
+  ]
+ },
+ "w-partition-choice": {
+  "title": "Choosing a partition column",
+  "prompt": "How do you choose a partition column for a large analytics table? Mention what goes wrong with bad choices.",
+  "model": "Partition by the column most queries filter on, usually a date, with cardinality that gives reasonably large partitions. Too fine (user_id, minute) creates millions of tiny files and slow planning; skewed values create uneven partitions. For other filter columns, use clustering, sorting or bucketing inside partitions instead of more partition levels.",
+  "points": [
+   "Match common filters (often date)",
+   "Low/moderate cardinality",
+   "Avoid small files / too many partitions",
+   "Avoid skew",
+   "Clustering/sorting for other columns"
+  ]
+ }
+}

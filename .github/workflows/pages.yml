@@ -18,6 +18,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Content checks (concepts, daily problems incl. SQL on hidden datasets, flows)
+        run: node tests/validate.mjs
       - id: pages
         uses: actions/configure-pages@v5
       - name: Prepare site folder
@@ -38,6 +43,16 @@ jobs:
             else esbuild "$f" --minify --allow-overwrite --outfile="$f" --log-level=warning; fi
           done
           esbuild _site/quest.css --minify --allow-overwrite --outfile=_site/quest.css --log-level=warning
+      - name: Stamp build id (cache version + error reports)
+        run: |
+          BUILD=$(echo "$GITHUB_SHA" | cut -c1-7)
+          sed -i "s/__BUILD__/$BUILD/g" _site/sw.js
+          sed -i "s/data-build=\"dev\"/data-build=\"$BUILD\"/" _site/index.html
+      - name: Browser smoke tests on the built site
+        run: |
+          npm i --no-save playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tests/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -929,3 +929,12 @@ button.q-prl:hover{outline:1px solid var(--hc); outline-offset:-1px}
 .q-darch{margin:18px 0} .q-darch summary{cursor:pointer; font-weight:800} .q-darch > div{display:grid; gap:6px; margin-top:10px}
 .q-darch a{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:inherit; text-decoration:none} .q-darch a small{color:var(--muted)}
 @media (max-width:620px){ .q-dhead{grid-template-columns:1fr} .q-flamebig{width:78px; height:78px} .q-darch a{grid-template-columns:auto 1fr} .q-darch a small{grid-column:2} }
+.q-dok{padding:10px 12px; border-radius:12px; margin:8px 0; font-size:.9rem; background:color-mix(in srgb, #1a9e5c 12%, transparent)}
+.q-dlvl{padding:3px 9px; border-radius:999px; font-weight:800; font-size:.75rem} .q-dlvl.e{background:color-mix(in srgb, #1a9e5c 15%, transparent); color:#137a47} .q-dlvl.m{background:color-mix(in srgb, #f5b041 22%, transparent); color:#9a6200} .q-dlvl.h{background:color-mix(in srgb, #e74c3c 15%, transparent); color:#b0352a}
+.q-report{display:inline-block; margin-top:14px; font-size:.8rem; color:var(--muted); text-decoration:none} .q-report:hover{color:var(--ink); text-decoration:underline}
+.q-week span.fz{background:#bfe3ff; color:#1767a8}
+.q-dreview{margin:16px 0; padding:16px; border-radius:20px; background:color-mix(in srgb, #8e44ad 7%, var(--surface)); border:1px solid var(--line)} .q-dreview h3{margin:0 0 4px}
+.q-dreview .q-darch-list{display:grid; gap:6px; margin-top:8px}
+.q-dreview a{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:inherit; text-decoration:none} .q-dreview a small{color:var(--muted)}
+.q-dai{margin-top:12px; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, #8e44ad 8%, transparent)} .q-dai h4{margin:0 0 4px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.q-creport{display:block; margin-top:10px; font-size:.78rem; color:var(--muted); text-decoration:none} .q-creport:hover{text-decoration:underline}
