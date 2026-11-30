@@ -50,9 +50,11 @@ jobs:
           sed -i "s/data-build=\"dev\"/data-build=\"$BUILD\"/" _site/index.html
       - name: Browser smoke tests on the built site
         run: |
-          npm i --no-save playwright@1.49.1 >/dev/null
+          npm i --no-save playwright@1.49.1 lighthouse@12 chrome-launcher@1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tests/smoke.mjs _site
+      - name: Lighthouse budgets (accessibility ≥ 95, best practices ≥ 90, SEO ≥ 90)
+        run: node tests/lighthouse.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -894,7 +894,7 @@ button.q-prl:hover{outline:1px solid var(--hc); outline-offset:-1px}
 .q-dcard{margin:16px 0; padding:20px; border-radius:22px; background:var(--surface); border:1px solid var(--line); min-width:0}
 .q-dcard h2{margin:.3em 0; font:900 1.4rem var(--display)}
 .q-dmeta{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.82rem; color:var(--muted)}
-.q-dtype{padding:4px 10px; border-radius:999px; background:color-mix(in srgb, #ff8a00 15%, transparent); color:#c25e00; font-weight:800}
+.q-dtype{padding:4px 10px; border-radius:999px; background:color-mix(in srgb, #ff8a00 15%, transparent); color:#8f4500; font-weight:800}
 .q-ddone{color:#1a9e5c; font-weight:800}
 .q-dprompt p{line-height:1.6}
 .q-dschema{padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--ink) 4%, transparent); margin:10px 0} .q-dschema p{margin:4px 0 8px; font-size:.88rem}
@@ -930,7 +930,7 @@ button.q-prl:hover{outline:1px solid var(--hc); outline-offset:-1px}
 .q-darch a{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:inherit; text-decoration:none} .q-darch a small{color:var(--muted)}
 @media (max-width:620px){ .q-dhead{grid-template-columns:1fr} .q-flamebig{width:78px; height:78px} .q-darch a{grid-template-columns:auto 1fr} .q-darch a small{grid-column:2} }
 .q-dok{padding:10px 12px; border-radius:12px; margin:8px 0; font-size:.9rem; background:color-mix(in srgb, #1a9e5c 12%, transparent)}
-.q-dlvl{padding:3px 9px; border-radius:999px; font-weight:800; font-size:.75rem} .q-dlvl.e{background:color-mix(in srgb, #1a9e5c 15%, transparent); color:#137a47} .q-dlvl.m{background:color-mix(in srgb, #f5b041 22%, transparent); color:#9a6200} .q-dlvl.h{background:color-mix(in srgb, #e74c3c 15%, transparent); color:#b0352a}
+.q-dlvl{padding:3px 9px; border-radius:999px; font-weight:800; font-size:.75rem} .q-dlvl.e{background:color-mix(in srgb, #1a9e5c 15%, transparent); color:#0f6b3d} .q-dlvl.m{background:color-mix(in srgb, #f5b041 22%, transparent); color:#7a4d00} .q-dlvl.h{background:color-mix(in srgb, #e74c3c 15%, transparent); color:#9c2c22}
 .q-report{display:inline-block; margin-top:14px; font-size:.8rem; color:var(--muted); text-decoration:none} .q-report:hover{color:var(--ink); text-decoration:underline}
 .q-week span.fz{background:#bfe3ff; color:#1767a8}
 .q-dreview{margin:16px 0; padding:16px; border-radius:20px; background:color-mix(in srgb, #8e44ad 7%, var(--surface)); border:1px solid var(--line)} .q-dreview h3{margin:0 0 4px}
@@ -938,3 +938,21 @@ button.q-prl:hover{outline:1px solid var(--hc); outline-offset:-1px}
 .q-dreview a{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:inherit; text-decoration:none} .q-dreview a small{color:var(--muted)}
 .q-dai{margin-top:12px; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, #8e44ad 8%, transparent)} .q-dai h4{margin:0 0 4px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
 .q-creport{display:block; margin-top:10px; font-size:.78rem; color:var(--muted); text-decoration:none} .q-creport:hover{text-decoration:underline}
+.q-dsnip{margin:10px 0; white-space:pre; overflow-x:auto; max-width:100%; font-size:.82rem}
+.q-dcls{display:grid; gap:8px; margin:10px 0}
+.q-dcrow{display:grid; gap:6px; padding:10px 12px; border-radius:14px; border:1.5px solid var(--line); background:var(--bg)}
+.q-dcrow.ok{border-color:#1a9e5c} .q-dcrow.bad{border-color:#e74c3c}
+.q-dcbtn{display:flex; flex-wrap:wrap; gap:6px}
+.q-dcbtn button{padding:6px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:600 .82rem var(--body); cursor:pointer}
+.q-dcbtn button[aria-checked="true"]{background:#ff8a00; border-color:#ff8a00; color:#fff}
+.q-dlevel{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px} .q-dlv{font-size:.88rem}
+.q-drecap{margin:16px 0; padding:16px; border-radius:20px; background:var(--surface); border:1px solid var(--line)} .q-drecap h3{margin:0 0 8px}
+.q-drstats{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center}
+.q-drstats div{padding:10px 6px; border-radius:14px; background:color-mix(in srgb, #ff8a00 9%, transparent)} .q-drstats b{display:block; font:900 1.35rem var(--display)} .q-drstats small{color:var(--muted); font-size:.75rem}
+.q-mile{position:fixed; inset:0; z-index:130; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.45); animation:qFade .3s both}
+.q-mile-card{width:min(420px, 100%); text-align:center; padding:28px 22px; border-radius:26px; background:linear-gradient(160deg, color-mix(in srgb, #ffc400 20%, var(--surface)), var(--surface)); border:2px solid #ffc400; box-shadow:0 30px 80px -20px rgba(0,0,0,.6); animation:qPop .55s cubic-bezier(.2,1.4,.4,1) both}
+.q-mile-ic{font-size:4.2rem; line-height:1; animation:qBounce 1s .2s both} .q-mile small{font:800 .75rem var(--body); letter-spacing:.1em; text-transform:uppercase; color:#ff8a00}
+.q-mile h2{margin:.2em 0; font:900 1.9rem var(--display)} .q-mile .q-dbtns{justify-content:center}
+@keyframes qFade{from{opacity:0}}
+:focus-visible{outline:3px solid #ff8a00; outline-offset:2px}
+.q-dres:focus{outline:none}

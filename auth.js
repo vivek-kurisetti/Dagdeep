@@ -44,7 +44,7 @@ if (!cfg || !cfg.apiKey){
       if (!user){ Q.idToken = null; Q.cloudLog = null; if (Q.account) Q.useGuest(); return; }
       const ref = F.doc(db, "users", user.uid);
       let cloud = null;
-      Q.sync = {state:"loading"};
+      Q.sync = {state:"loading"}; let retries = 0;
       try { const snap = await F.getDoc(ref); if (snap.exists()) cloud = snap.data(); Q.sync = {state:"ok", at:Date.now()}; }
       catch(e){ console.warn("Progress load failed", e); Q.sync = {state:"error", code:e.code}; }
       // Save inside a transaction: read the cloud copy, merge it with this device's progress, write the result.
@@ -54,8 +54,12 @@ if (!cfg || !cfg.apiKey){
           const st = Q.mergeCloud(snap.exists() ? snap.data() : null);
           tx.set(ref, {quest:st.quest, profile:st.profile, name:user.displayName || "", updatedAt:F.serverTimestamp()});
         })
-        .then(() => { Q.sync = {state:"ok", at:Date.now()}; })
-        .catch(e => { console.warn("Progress save failed", e); Q.sync = {state:"error", code:e.code}; })};
+        .then(() => { Q.sync = {state:"ok", at:Date.now()}; Q.dirty = false; retries = 0; })
+        .catch(e => {
+          console.warn("Progress save failed", e); Q.sync = {state:"error", code:e.code};
+          // Retry with backoff (2 s, 8 s, 30 s); progress is safe in localStorage meanwhile.
+          if (retries < 3){ setTimeout(() => Q.flushCloud && Q.flushCloud(), [2e3, 8e3, 3e4][retries++]); }
+        })};
       Q.idToken = () => user.getIdToken();
       Q.cloudLog = e => F.addDoc(F.collection(db, "errors"), Object.assign({}, e, {uid:user.uid, at:F.serverTimestamp()})).catch(() => {});
       (Q.errors || []).forEach(e => Q.cloudLog(e));

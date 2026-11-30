@@ -130,5 +130,89 @@
    "Avoid skew",
    "Clustering/sorting for other columns"
   ]
+ },
+ "w-star-schema": {
+  "title": "Facts and dimensions",
+  "prompt": "Explain a star schema for an orders analytics mart: what goes in the fact table, what goes in dimensions, and why.",
+  "model": "A star schema has a central fact table at a declared grain, here one row per order line, holding measures like quantity, unit price and discount plus keys to dimensions. Dimensions such as customer, product, date and store hold descriptive attributes used to filter and group. Facts stay narrow and long, dimensions wide and short, which keeps queries simple and fast for BI tools.",
+  "points": [
+   "Fact = events/measures at a grain",
+   "Dimensions = descriptive attributes",
+   "Foreign/surrogate keys",
+   "Grain stated (one row per order line)",
+   "Why: simple, fast aggregation / BI friendly"
+  ]
+ },
+ "w-backpressure": {
+  "title": "Backpressure",
+  "prompt": "What is backpressure in a streaming system, how do you notice it, and what do you do about it?",
+  "model": "Backpressure happens when a downstream stage can't keep up, so buffers fill and upstream stages slow down. You see it as growing consumer lag, full buffers and operators reported as busy or backpressured. Find the slowest operator or sink, often an external API, a database write or a skewed key, then fix it with more parallelism, batching or async I/O, or by fixing the skew.",
+  "points": [
+   "Downstream slower than upstream",
+   "Signals: growing lag / buffers / busy operators",
+   "Find the slow operator/sink",
+   "Fixes: scale out / parallelism / batch / async",
+   "Skew or external calls as causes"
+  ]
+ },
+ "w-data-contract": {
+  "title": "Data contracts",
+  "prompt": "What is a data contract between a producing team and the data platform, and what should it contain?",
+  "model": "A data contract is an agreement about the data a team produces: schema and types, what each field means, who owns it, quality expectations like nullability and freshness SLAs, and how changes are made, for example only backward-compatible changes with versioning for breaking ones. It's enforced automatically with a schema registry and CI checks, so breaking changes are caught before they reach consumers.",
+  "points": [
+   "Schema and types",
+   "Semantics / meaning / ownership",
+   "Quality / SLAs / freshness",
+   "Change/versioning policy",
+   "Enforced automatically (registry/CI)"
+  ]
+ },
+ "w-cap": {
+  "title": "CAP in practice",
+  "prompt": "Explain the CAP theorem in practical terms with one example of a CP and one of an AP choice.",
+  "model": "When a network partition happens, a distributed system must choose between staying consistent (refusing some requests) and staying available (answering with possibly stale data). Kafka with acks=all and min.insync.replicas=2 is a CP choice: it rejects writes rather than risk losing them. Cassandra at consistency ONE is AP: it keeps serving and reconciles later. PACELC adds that even without partitions you trade latency for consistency.",
+  "points": [
+   "Partition forces a choice",
+   "Consistency vs availability",
+   "CP example (Kafka min ISR, ZooKeeper, HBase, Postgres sync)",
+   "AP example (Cassandra/Dynamo with low CL)",
+   "Latency trade-off / PACELC"
+  ]
+ },
+ "w-observability": {
+  "title": "Observing a data pipeline",
+  "prompt": "What would you monitor for a critical daily data pipeline, and how would you alert?",
+  "model": "I'd monitor freshness against the SLA, row counts compared with history, data quality tests like uniqueness, nulls and accepted ranges, plus job failures and duration trends. Alerts go to the owning team with severity based on business impact, each with a runbook, and dashboards show lineage so we can see which downstream reports are affected.",
+  "points": [
+   "Freshness / SLA",
+   "Volume / row counts",
+   "Quality tests (nulls, uniqueness, ranges)",
+   "Job failures / duration",
+   "Alert routing / owners / runbooks"
+  ]
+ },
+ "w-agent-eval": {
+  "title": "Evaluating an agent",
+  "prompt": "How would you evaluate a customer-support agent that uses tools before releasing a new version?",
+  "model": "I'd build a set of realistic tasks from anonymised production tickets and grade each run on the end state (was the right refund created, ticket closed correctly) and on the trajectory (right tools, no forbidden actions, reasonable steps). I'd include safety and prompt-injection cases, run several trials per task because agents are stochastic, track cost and latency, and only then canary the new version with monitoring.",
+  "points": [
+   "Realistic task set from production",
+   "Outcome / end-state checks",
+   "Trajectory / tool-use checks",
+   "Safety / policy cases",
+   "Multiple trials, cost, latency, canary"
+  ]
+ },
+ "w-spark-tuning": {
+  "title": "A slow Spark job: where do you start?",
+  "prompt": "A Spark job got 3× slower this month. Walk through how you'd investigate.",
+  "model": "I'd compare with a good run in the Spark UI to find which stage got slower, then check that stage's input size, shuffle read and write, spill and task-time distribution for skew. Next I'd look at the plan for changed join strategies (a broadcast that became a sort-merge join) and at the input for data growth or small files. The fix follows the finding: AQE or salting for skew, more shuffle partitions for spill, compaction for small files, or fresh stats for bad plans.",
+  "points": [
+   "Spark UI: find the slow stage",
+   "Shuffle / spill / skew checks",
+   "Explain plan / join strategy",
+   "Input size / small files / partitions",
+   "Compare with a good run / data growth"
+  ]
  }
 }

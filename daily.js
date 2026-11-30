@@ -2,7 +2,7 @@
 (function(){
 const Q = window.QUEST, {esc, fm, md, root, save, P, addXP, toast, confetti, unlock, shuffle, setKeys, dayKey, goalBump, dpStreak, todayCard, now} = Q._;
 const D = window.DAILY;
-const TYPES = {sql:["🧮","Write SQL"], design:["🏗️","Design decision"], debug:["🐞","Find the bug"], estimate:["📐","Estimate"], write:["✍️","Explain it"], order:["🔢","Put in order"], mcq:["❓","Quick check"]};
+const TYPES = {output:["🔮","Predict the output"], classify:["🗂️","Sort it out"], sql:["🧮","Write SQL"], design:["🏗️","Design decision"], debug:["🐞","Find the bug"], estimate:["📐","Estimate"], write:["✍️","Explain it"], order:["🔢","Put in order"], mcq:["❓","Quick check"]};
 const DAY = 864e5;
 const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY);
 const problemFor = date => D.order[((daysBetween(D.start, date) % D.order.length) + D.order.length) % D.order.length];
@@ -12,6 +12,9 @@ const REPO = "https://github.com/vivek-kurisetti/Dagdeep";
 const reportURL = (kind, id, title) => `${REPO}/issues/new?` + new URLSearchParams({title:`[${kind}] ${title}`, labels:"content", body:`**Where:** ${kind} \`${id}\`\n**Page:** ${location.href}\n\n**What looks wrong?**\n\n**What should it say?**\n`});
 Q.reportURL = reportURL;
 const nice = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, {weekday:"short", day:"numeric", month:"short"});
+const MILESTONES = {3:["🔥","Warming up","3 days in a row. The habit is starting."], 7:["📅","Habit formed","A full week! You also earned a streak freeze."], 14:["💪","Two weeks strong","14 days. This is real consistency."], 30:["🏆","Monthly master","30 days of interview prep. Seriously impressive."], 50:["🚀","Fifty on fire","50 days. You're in the top tier of learners."], 100:["👑","Centurion","100 days. Legendary dedication."]};
+const LEVELS = [[0,"Rookie"],[5,"Regular"],[15,"Grinder"],[30,"Pro"],[60,"Expert"],[100,"Legend"]];
+function level(n){ let i = 0; LEVELS.forEach((l, k) => { if (n >= l[0]) i = k; }); const nx = LEVELS[i + 1]; return {name:LEVELS[i][1], next:nx && nx[1], need:nx ? nx[0] - n : 0}; }
 function nextReset(){ const n = new Date(now()), t = new Date(n); t.setHours(6, 0, 0, 0); if (t <= n) t.setDate(t.getDate() + 1); const m = Math.round((t - n) / 6e4); return `${Math.floor(m / 60)}h ${m % 60}m`; }
 
 /* ---------- SQL engine (sql.js, loaded only on SQL days) ---------- */
@@ -73,7 +76,8 @@ function page(date, isToday){
       <div class="q-flamebig ${st ? "" : "off"}">🔥<b>${st}</b><small>day streak</small></div>
       <div><p class="q-eyebrow">Daily interview prep</p><h1>${isToday ? "Today's problem" : `Practice · ${esc(nice(date))}`}</h1>
         <p class="muted">${isToday ? `One problem a day, a different kind each time. New problem in <b>${nextReset()}</b> (6:00 AM).` : "Past problems are for practice: they don't change your streak."}</p>
-        <div class="q-week">${weekDots()}</div><small class="muted" id="dBest">Best streak: ${S.b || 0} · Perfect days: ${S.perfect || 0} · ❄️ Freezes: ${S.fz || 0}/2</small></div>
+        <div class="q-week">${weekDots()}</div><small class="muted" id="dBest">Best streak: ${S.b || 0} · Perfect days: ${S.perfect || 0} · ❄️ Freezes: ${S.fz || 0}/2</small>
+        <div class="q-dlevel">${levelHTML()}<button class="btn" id="dShare">📤 Share my streak</button></div></div>
     </section>
     ${isToday ? todayCard() : ""}
     <article class="q-dcard" id="dCard">
@@ -84,11 +88,13 @@ function page(date, isToday){
       <a class="q-report" href="${reportURL("daily", id, p.title)}" target="_blank" rel="noopener">🚩 Report a problem with this question</a>
     </article>
     ${review()}
+    ${recap()}
     <details class="q-darch"><summary>📚 Past problems</summary><div>${archive()}</div></details>
   </div>`;
   const body = root().querySelector("#dBody"); p._id = id;
+  root().querySelector("#dShare").onclick = shareCard;
   const finish = (score, extra) => complete(date, isToday, id, p, score, extra);
-  ({sql:playSQL, design:playPick, mcq:playPick, debug:playDebug, estimate:playEstimate, write:playWrite, order:playOrder})[p.t](p, body, finish);
+  ({sql:playSQL, design:playPick, mcq:playPick, output:playOutput, classify:playClassify, debug:playDebug, estimate:playEstimate, write:playWrite, order:playOrder})[p.t](p, body, finish);
 }
 function archive(){
   const today = dayKey(), out = [], h = dp().h;
@@ -99,6 +105,46 @@ function archive(){
     if (out.length >= 30) break;
   }
   return out.length ? out.join("") : `<p class="muted">Nothing yet. Come back tomorrow and today's problem will be here for practice.</p>`;
+}
+function levelHTML(){ const n = Object.keys(dp().h).length, L = level(n);
+  return `<span class="q-dlv">🏅 <b>${L.name}</b> · ${n} solved${L.next ? ` · ${L.need} more to ${L.next}` : ""}</span>`; }
+function recap(){
+  const S = dp(), days = []; for (let i = 6; i >= 0; i--) days.push(dayKey(now() - i * DAY));
+  const done = days.filter(d => S.h[d]), stars = done.reduce((a, d) => a + S.h[d], 0);
+  if (!done.length) return "";
+  const types = {}; done.forEach(d => { const t = D.P[problemFor(d)].t; types[t] = (types[t] || 0) + S.h[d]; });
+  const fav = Object.entries(types).sort((a, b) => b[1] - a[1])[0][0];
+  const msg = done.length === 7 ? "A perfect week! 🌟" : done.length >= 5 ? "Strong week, keep it up! 💪" : done.length >= 3 ? "Good rhythm. Aim for 5 next week." : "Every day you show up counts.";
+  return `<section class="q-drecap"><h3>📈 Your last 7 days</h3><div class="q-drstats"><div><b>${done.length}/7</b><small>days solved</small></div><div><b>${stars}★</b><small>of ${done.length * 3}</small></div><div><b>${TYPES[fav][0]}</b><small>best at ${esc(TYPES[fav][1].toLowerCase())}</small></div></div><p class="muted">${msg}</p></section>`;
+}
+function milestonePop(n){
+  const [ic, name, line] = MILESTONES[n];
+  const el = document.createElement("div"); el.className = "q-mile"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `${n}-day streak`);
+  el.innerHTML = `<div class="q-mile-card"><div class="q-mile-ic">${ic}</div><small>${n}-day streak</small><h2>${esc(name)}</h2><p>${esc(line)}</p>
+    <div class="q-dbtns"><button class="btn big solid" data-a="share">📤 Share</button><button class="btn big" data-a="close">Keep going</button></div></div>`;
+  document.body.appendChild(el); confetti(); setTimeout(confetti, 500); setTimeout(confetti, 1100);
+  const close = () => el.remove();
+  el.onclick = e => { if (e.target === el || e.target.dataset.a === "close") close(); if (e.target.dataset.a === "share"){ shareCard(); } };
+  el.querySelector("[data-a=close]").focus();
+  document.addEventListener("keydown", function k(e){ if (e.key === "Escape"){ close(); document.removeEventListener("keydown", k); } });
+}
+async function shareCard(){
+  const S = dp(), st = dpStreak(), n = Object.keys(S.h).length, L = level(n);
+  const c = document.createElement("canvas"); c.width = c.height = 1080; const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 1080, 1080); gr.addColorStop(0, "#ff8a00"); gr.addColorStop(1, "#ff3d6e"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1080);
+  g.fillStyle = "rgba(255,255,255,.12)"; for (let i = 0; i < 9; i++){ g.beginPath(); g.arc(120 * i + 60, 980 - (i % 3) * 40, 60 + (i % 4) * 20, 0, 7); g.fill(); }
+  g.fillStyle = "#fff"; g.textAlign = "center";
+  g.font = "220px system-ui, sans-serif"; g.fillText("🔥", 540, 360);
+  g.font = "900 190px system-ui, sans-serif"; g.fillText(String(st), 540, 580);
+  g.font = "800 64px system-ui, sans-serif"; g.fillText(`day${st === 1 ? "" : "s"} of interview prep`, 540, 680);
+  g.font = "600 40px system-ui, sans-serif"; g.fillText(`🏅 ${L.name} · ${n} problem${n === 1 ? "" : "s"} solved · best streak ${Math.max(S.b || 0, st)}`, 540, 770);
+  g.font = "700 40px system-ui, sans-serif"; g.fillText("Dagdeep · learn data & AI engineering by playing", 540, 900);
+  g.font = "500 34px system-ui, sans-serif"; g.fillText((location.host + location.pathname).replace(/\/$/, ""), 540, 955);
+  const blob = await new Promise(r => c.toBlob(r, "image/png")), file = new File([blob], `dagdeep-streak-${st}.png`, {type:"image/png"});
+  const text = `🔥 ${st}-day streak of daily data-engineering interview prep on Dagdeep!`;
+  try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text, url:location.origin + location.pathname}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Streak card downloaded 📥");
 }
 function review(){
   // Problems you scored 1★ on come back for review two or more days later.
@@ -116,20 +162,24 @@ function complete(date, isToday, id, p, score, extra = ""){
       const y = dayKey(now() - DAY);
       S.s = S.l === y ? (S.s || 0) + 1 : S.l === date ? S.s || 1 : 1; S.l = date; S.b = Math.max(S.b || 0, S.s);
       if (S.s >= 7) unlock("daily7");
+      [3, 14, 30, 50, 100].forEach(m => { if (S.s >= m) unlock("streak" + m); });
+      if (MILESTONES[S.s]) setTimeout(() => milestonePop(S.s), 1500);
       if (S.s % 7 === 0 && (S.fz || 0) < 2){ S.fz = (S.fz || 0) + 1; setTimeout(() => toast(`❄️ ${S.s}-day streak! You earned a streak freeze (${S.fz}/2). It covers a missed day automatically.`), 1200); }
       save(); addXP(10 + score * 5); goalBump("solve");
     } else { save(); addXP(5); }
   } else if (!isToday && S.h[date] === 1 && score >= 2 && !S.rv[date]){ S.rv[date] = 1; save(); addXP(5); toast("🔁 Reviewed! That one's yours now."); }
   const box = root().querySelector("#dBody");
   const res = document.createElement("div"); res.className = "q-dres " + (score === 3 ? "great" : score === 2 ? "good" : "learn");
+  res.setAttribute("role", "status"); res.tabIndex = -1;
   res.innerHTML = `<div class="q-dres-h"><span>${score === 3 ? "🎯" : score === 2 ? "👍" : "📖"}</span><div><b>${score === 3 ? "Nailed it!" : score === 2 ? "Got there!" : "Now you know it"}</b>
       <small>${"★".repeat(score)}${"☆".repeat(3 - score)} ${first && isToday ? `· streak ${S.s} 🔥` : first ? "· practice +5 XP" : S.rv[date] ? "· reviewed" : "· already counted"}</small></div></div>
     ${extra}${p.explain ? `<div class="q-dexp"><h4>Why</h4>${md(p.explain)}</div>` : ""}
     <p class="muted">${isToday ? `Next problem in ${nextReset()}. Meanwhile, finish your other daily goals on the home page.` : `<a href="#daily">Back to today's problem →</a>`}</p>`;
-  box.appendChild(res); res.scrollIntoView({behavior:"smooth", block:"nearest"});
+  box.appendChild(res); res.scrollIntoView({behavior:"smooth", block:"nearest"}); try { res.focus({preventScroll:true}); } catch(e){}
   if (first && score === 3 && isToday) confetti();
   const h = root().querySelector(".q-flamebig"); if (h && isToday){ h.classList.remove("off"); h.querySelector("b").textContent = dpStreak(); }
   const wk = root().querySelector(".q-week"); if (wk) wk.innerHTML = weekDots();
+  const lv = root().querySelector(".q-dlv"); if (lv) lv.outerHTML = levelHTML();
   const bst = root().querySelector("#dBest"); if (bst) setTimeout(() => bst.textContent = `Best streak: ${S.b || 0} · Perfect days: ${S.perfect || 0}`, 50);
 }
 
@@ -190,6 +240,35 @@ function playPick(p, body, finish){
     finish(score, p.takeaway ? `<div class="q-dexp"><h4>Takeaway</h4>${md(p.takeaway)}</div>` : ""); };
   body.querySelectorAll(".q-dopt").forEach(b => b.onclick = () => pick(+b.dataset.k));
   setKeys(e => { const n = +e.key; if (n >= 1 && n <= opts.length) pick(n - 1); });
+}
+
+/* ---------- Predict the output (code + options) ---------- */
+function playOutput(p, body, finish){
+  body.innerHTML = `<pre class="q-code q-dsnip" tabindex="0" aria-label="${esc(p.lang || "code")} snippet">${esc(p.code)}</pre><div id="dPick"></div>`;
+  playPick(p, body.querySelector("#dPick"), finish);
+}
+
+/* ---------- Classify: sort each item into a bucket ---------- */
+function playClassify(p, body, finish){
+  const items = shuffle(p.items.map(([t, b, why], i) => ({t, b, why, i}))), pick = {};
+  body.innerHTML = `<p class="muted">Choose a category for each item, then check.</p>
+    <div class="q-dcls">${items.map((it, k) => `<div class="q-dcrow" data-k="${k}"><span>${fm(it.t)}</span><div class="q-dcbtn" role="radiogroup" aria-label="${esc(it.t.replace(/[«»*]/g, ""))}">${p.buckets.map((b, j) => `<button role="radio" aria-checked="false" data-j="${j}">${esc(b)}</button>`).join("")}</div></div>`).join("")}</div>
+    <div class="q-dbtns"><button class="btn big solid" id="dSub" disabled>Check</button><small class="muted" id="dLeft">${items.length} left</small></div>`;
+  const sub = body.querySelector("#dSub"), left = body.querySelector("#dLeft");
+  body.querySelectorAll(".q-dcrow").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (sub.dataset.done) return; pick[row.dataset.k] = +b.dataset.j;
+    row.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    const n = items.length - Object.keys(pick).length; left.textContent = n ? `${n} left` : "Ready"; sub.disabled = !!n;
+  }));
+  sub.onclick = () => {
+    sub.dataset.done = 1; sub.disabled = true;
+    let right = 0;
+    body.querySelectorAll(".q-dcrow").forEach(row => { const it = items[row.dataset.k], ok = pick[row.dataset.k] === it.b; if (ok) right++;
+      row.classList.add(ok ? "ok" : "bad"); row.querySelectorAll("button").forEach(x => x.disabled = true);
+      if (!ok || it.why) row.insertAdjacentHTML("beforeend", `<small class="q-dwhy">${ok ? "✅" : `❌ Answer: <b>${esc(p.buckets[it.b])}</b>${it.why ? " ·" : ""}`} ${fm(it.why || "")}</small>`); });
+    const r = right / items.length;
+    finish(r === 1 ? 3 : r >= 0.7 ? 2 : 1, `<p><b>${right} of ${items.length} correct.</b></p>`);
+  };
 }
 
 /* ---------- Debug ---------- */

@@ -55,6 +55,8 @@ try {
   const solve = {
     design: async pg => pg.click(".q-dopt >> nth=0"),
     mcq: async pg => pg.click(".q-dopt >> nth=0"),
+    output: async pg => pg.click(".q-dopt >> nth=0"),
+    classify: async pg => { const n = await pg.locator(".q-dcrow").count(); for (let i = 0; i < n; i++) await pg.locator(".q-dcrow").nth(i).locator("button").first().click(); await pg.click("#dSub"); },
     debug: async pg => { const b = await pg.evaluate(() => DAILY.P[QUEST.daily.problemFor(QUEST._.dayKey())].bug); await pg.click(`.q-dline[data-i="${b}"]`); },
     estimate: async pg => { await pg.fill("#dNum", String(await pg.evaluate(() => DAILY.P[QUEST.daily.problemFor(QUEST._.dayKey())].answer))); await pg.click("#dSub"); },
     write: async pg => { await pg.fill("#dTxt", "This answer mentions several relevant ideas in enough words to pass the minimum length for the written check here."); await pg.click("#dSub"); },

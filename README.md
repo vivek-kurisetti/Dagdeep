@@ -27,7 +27,7 @@ LLM fundamentals · RAG · LangChain · LangGraph · LangSmith · Agentic AI · 
 
 Plus the **Data flow player**: animated, step-by-step views of how Spark splits a job into stages and tasks across a shuffle; reads and writes in PostgreSQL (MVCC, WAL, shared buffers), MySQL (InnoDB) and Amazon Redshift (slices, DISTKEY, zone maps); Apache Iceberg; and a MySQL → Debezium → Kafka → Flink → Iceberg CDC pipeline.
 
-**Daily interview prep** (`#daily`): one problem a day, rotating through different kinds: write real SQL against a sample database (runs in the browser with sql.js and is checked against a reference query), design decisions, find-the-bug, back-of-envelope estimates, explain-it-in-words, order-the-steps and quick checks. A streak, a 7-day view and an archive of past problems for practice. A new problem unlocks at 6:00 AM.
+**Daily interview prep** (`#daily`): 206 problems (Easy / Medium / Hard), one a day, rotating through nine kinds: predict-the-output and query-plan reading, sort-it-out (classify), write real SQL against a sample database (runs in the browser with sql.js and is checked against a reference query), design decisions, find-the-bug, back-of-envelope estimates, explain-it-in-words, order-the-steps and quick checks. A streak, a 7-day view and an archive of past problems for practice. A new problem unlocks at 6:00 AM.
 
 **Daily goals**: solve the daily problem, earn 50 XP, read 3 concepts. Each goal met triggers a celebration; all three is a Perfect day.
 
@@ -198,9 +198,13 @@ GitHub Pages deploys on every push to `main` via `.github/workflows/pages.yml` (
 - **SQL answers are checked on hidden datasets** with edge cases (NULLs, ties, duplicates, groups with no rows), not just the visible sample. Known wrong queries are kept per problem and CI fails if one ever passes.
 - **Streaks you can trust:** progress from several devices is merged inside a Firestore transaction (nothing is overwritten), streak freezes (one per 7-day streak, max 2) cover missed days, and the day is computed from the server's clock if the device clock is off.
 - **Tests gate every deploy:** `tests/validate.mjs` (every concept has deep notes, every daily problem is well-formed, SQL reference queries run on all datasets, flows reference real nodes) and `tests/smoke.mjs` (Playwright on the minified build: home, all 26 concept pages, every daily problem type, a data flow, no sideways scrolling).
+- **Lighthouse in CI:** accessibility ≥ 95, best practices ≥ 90, SEO ≥ 90 on home, daily and a concept page.
+- **Offline-safe saves:** progress is saved locally first and pushed to the cloud when the connection returns, the tab is hidden or closed, with retries and backoff.
 - **Fresh caches:** the service worker cache name is stamped with the commit id on each deploy.
 - **Error reports:** front-end errors from signed-in users are written to the Firestore `errors` collection (see `firestore.rules`).
 - **Report a problem:** every concept and daily problem links to a pre-filled GitHub issue.
 - **Optional AI grading** for "Explain it" answers: see `functions/README.md` (needs the Firebase Blaze plan).
 
 Publish the rules with `firebase deploy --only firestore:rules` (or paste `firestore.rules` into the Firebase console).
+
+**Streak rewards:** milestone celebrations and trophies at 3, 7, 14, 30, 50 and 100 days, solver levels (Rookie → Legend), a last-7-days recap and a shareable 1080×1080 streak card.

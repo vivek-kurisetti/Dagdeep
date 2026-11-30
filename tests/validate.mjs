@@ -35,7 +35,9 @@ Object.keys(P).filter(k => !order.includes(k)).forEach(k => fail(`daily: ${k} no
 order.forEach((k, i) => { if (!P[k]) fail(`daily: unknown id in order: ${k}`); else if (i && P[order[i - 1]].t === P[k].t) fail(`daily: same type two days running at ${i}: ${k}`); });
 for (const [id, p] of Object.entries(P)){
   if (!p.title || !p.prompt || !p.lvl) fail(`daily ${id}: needs title, prompt, lvl`);
-  if ((p.t === "design" || p.t === "mcq") && p.opts.filter(o => o[1] === 1).length !== 1) fail(`daily ${id}: exactly one best option needed`);
+  if (["design", "mcq", "output"].includes(p.t) && p.opts.filter(o => o[1] === 1).length !== 1) fail(`daily ${id}: exactly one best option needed`);
+  if (p.t === "output" && !p.code) fail(`daily ${id}: output needs code`);
+  if (p.t === "classify" && !(p.buckets.length >= 2 && p.items.length >= 4 && p.items.every(i => i[1] >= 0 && i[1] < p.buckets.length))) fail(`daily ${id}: classify needs 2+ buckets and 4+ valid items`);
   if (p.t === "debug" && !(p.bug >= 0 && p.bug < p.code.length)) fail(`daily ${id}: bug line out of range`);
   if (p.t === "estimate" && !(p.answer > 0 && p.tol > 0)) fail(`daily ${id}: bad answer/tolerance`);
   if (p.t === "order" && p.items.length < 3) fail(`daily ${id}: too few items`);

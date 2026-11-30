@@ -61,8 +61,18 @@ const swap = (o, n) => { Object.keys(o).forEach(k => delete o[k]); Object.assign
 let cloudT = 0;
 const save = () => {
   try { localStorage.setItem(KQ(), JSON.stringify(P)); localStorage.setItem(KP(), JSON.stringify(PR)); } catch(e){}
-  if (Q.cloud){ clearTimeout(cloudT); cloudT = setTimeout(() => Q.cloud.save({quest:P, profile:PR}), 1200); }
+  if (Q.cloud){
+    Q.dirty = true;                                               // cleared by auth.js after a successful cloud write
+    if (!navigator.onLine){ Q.sync = {state:"offline"}; return; } // saved locally; flushed when we're back online
+    clearTimeout(cloudT); cloudT = setTimeout(() => Q.cloud.save({quest:P, profile:PR}), 1200);
+  }
 };
+// Offline-safe saves: push pending progress when the connection returns or the tab is hidden/closed.
+const flushCloud = () => { if (Q.cloud && Q.dirty && navigator.onLine){ clearTimeout(cloudT); Q.cloud.save({quest:P, profile:PR}); } };
+Q.flushCloud = flushCloud;
+window.addEventListener("online", flushCloud);
+window.addEventListener("pagehide", flushCloud);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushCloud(); });
 const rerender = () => { if (typeof route === "function") route(); };
 Q.account = null;
 // Called by auth.js after Google sign-in. cloud = {quest, profile} from Firestore or null.
@@ -273,7 +283,12 @@ const unlocked = (id, li) => li === 0 || (P.stars[id] || {})[li - 1] > 0;
 /* ================= Achievements ================= */
 const ACH = [
   ["perfect","🌟","Perfect day","Hit all three daily goals in one day"],
+  ["streak3","🔥","Warming up","A 3-day daily-prep streak"],
   ["daily7","📅","Habit formed","Solve the daily problem 7 days in a row"],
+  ["streak14","💪","Two weeks strong","A 14-day daily-prep streak"],
+  ["streak30","🏆","Monthly master","A 30-day daily-prep streak"],
+  ["streak50","🚀","Fifty on fire","A 50-day daily-prep streak"],
+  ["streak100","👑","Centurion","A 100-day daily-prep streak"],
   ["first","🎬","Opening night","Finish your first story mission"],
   ["flawless","💎","Flawless","Three stars on a mission"],
   ["comeback","🔥","Comeback kid","Finish a mission after 3+ wrong calls"],
@@ -316,6 +331,7 @@ function acctPanel(confirmReset){
   const u = Q.account, A = window.DAGDEEP_AUTH || {state:"loading"}, r = rank(PR.xp), sy = Q.sync || {};
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
   const syncLine = !u ? "Sign in to keep your progress and sync it across devices."
+    : sy.state === "offline" ? "📴 Offline. Progress is saved on this device and will sync when you're back online."
     : sy.state === "error" ? `⚠️ Sync failed${sy.code ? ` (${esc(sy.code)})` : ""}. Progress is still saved on this device.`
     : sy.state === "ok" ? `☁️ Synced to your Google account · ${ago(sy.at)}` : "☁️ Syncing…";
   let signInUI = "";
