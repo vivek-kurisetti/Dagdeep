@@ -17,43 +17,10 @@ const LEVELS = [[0,"Rookie"],[5,"Regular"],[15,"Grinder"],[30,"Pro"],[60,"Expert
 function level(n){ let i = 0; LEVELS.forEach((l, k) => { if (n >= l[0]) i = k; }); const nx = LEVELS[i + 1]; return {name:LEVELS[i][1], next:nx && nx[1], need:nx ? nx[0] - n : 0}; }
 function nextReset(){ const n = new Date(now()), t = new Date(n); t.setHours(6, 0, 0, 0); if (t <= n) t.setDate(t.getDate() + 1); const m = Math.round((t - n) / 6e4); return `${Math.floor(m / 60)}h ${m % 60}m`; }
 
-/* ---------- SQL engine (sql.js, loaded only on SQL days) ---------- */
-let SQLp = null;
-function sqlEngine(){
-  if (SQLp) return SQLp;
-  SQLp = new Promise((ok, bad) => {
-    const s = document.createElement("script"); s.src = "vendor/sql-wasm.js";
-    s.onload = () => window.initSqlJs({locateFile:f => "vendor/" + f}).then(ok, bad);
-    s.onerror = bad; document.head.appendChild(s);
-  });
-  SQLp.catch(() => { SQLp = null; });
-  return SQLp;
-}
-const freshDB = (SQL, key, data) => { const db = new SQL.Database(); db.run(data || D.DBS[key].sql); return db; };
-function runSQL(SQL, key, text, data){
-  const db = freshDB(SQL, key, data);   // a fresh copy every run, so DROP/DELETE can't break anything
-  try { const r = db.exec(text); return r.length ? r[r.length - 1] : {columns:[], values:[]}; }
-  finally { db.close(); }
-}
-const norm = v => typeof v === "number" ? Math.round(v * 100) / 100 : v === null ? null : String(v);
-const same = (a, b) => typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= 0.051 : norm(a) === norm(b);
-function compare(got, exp, ordered){
-  if (got.columns.length !== exp.columns.length) return `You returned ${got.columns.length} column${got.columns.length === 1 ? "" : "s"}; expected ${exp.columns.length}.`;
-  if (got.values.length !== exp.values.length) return `You returned ${got.values.length} row${got.values.length === 1 ? "" : "s"}; expected ${exp.values.length}.`;
-  const key = r => JSON.stringify(r.map(norm));
-  if (ordered){
-    for (let i = 0; i < exp.values.length; i++) if (!exp.values[i].every((v, j) => same(got.values[i][j], v))){
-      const sorted = (x) => x.map(key).sort().join("|");
-      return sorted(got.values) === sorted(exp.values) ? "Right rows, wrong order. Check your ORDER BY." : `Row ${i + 1} doesn't match the expected result.`;
-    }
-    return "";
-  }
-  const left = exp.values.map(r => r.slice());
-  for (const r of got.values){ const i = left.findIndex(e => e.every((v, j) => same(r[j], v))); if (i < 0) return "Some rows or values don't match the expected result."; left.splice(i, 1); }
-  return "";
-}
-const table = (res, max = 50) => !res.columns.length ? `<p class="muted">Query ran. No rows returned.</p>` :
-  `<div class="q-dtbl"><table><thead><tr>${res.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${res.values.slice(0, max).map(r => `<tr>${r.map(v => `<td>${v === null ? "<i>NULL</i>" : esc(String(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${res.values.length > max ? `<p class="muted">Showing ${max} of ${res.values.length} rows.</p>` : `<p class="muted">${res.values.length} row${res.values.length === 1 ? "" : "s"}</p>`}`;
+/* ---------- SQL engine (shared with SQL Detective, see sqlkit.js) ---------- */
+const K = window.SQLKIT, sqlEngine = K.engine, compare = K.compare, table = K.table;
+const freshDB = (SQL, key, data) => K.fresh(SQL, data || D.DBS[key].sql);
+const runSQL = (SQL, key, text, data) => K.run(SQL, data || D.DBS[key].sql, text);
 
 /* ---------- Page ---------- */
 function route(h){

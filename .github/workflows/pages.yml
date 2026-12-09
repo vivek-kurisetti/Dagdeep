@@ -25,16 +25,11 @@ jobs:
         run: node tests/validate.mjs
       - id: pages
         uses: actions/configure-pages@v5
-      - name: Prepare site folder
-        run: |
-          mkdir _site
-          cp index.html *.js *.css manifest.webmanifest robots.txt _site/
-          cp -r zones _site/zones
-          cp -r deep _site/deep
-          cp -r vendor _site/vendor
-          cp -r img _site/img
-          # absolute URLs for social previews (og:image needs a full URL)
-          sed -i "s#__SITE_URL__#${{ steps.pages.outputs.base_url }}/#g" _site/index.html
+      - name: Build site (app + pre-rendered pages for search, sitemap, robots)
+        env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BUILD_DATE: ${{ github.event.head_commit.timestamp }}
+        run: bash tools/build-site.sh _site "${{ steps.pages.outputs.base_url }}/"
       - name: Minify JS and CSS
         run: |
           npm i -g esbuild@0.24.2 --ignore-scripts=false >/dev/null
@@ -43,6 +38,7 @@ jobs:
             else esbuild "$f" --minify --allow-overwrite --outfile="$f" --log-level=warning; fi
           done
           esbuild _site/quest.css --minify --allow-overwrite --outfile=_site/quest.css --log-level=warning
+          esbuild _site/static.css --minify --allow-overwrite --outfile=_site/static.css --log-level=warning
       - name: Stamp build id (cache version + error reports)
         run: |
           BUILD=$(echo "$GITHUB_SHA" | cut -c1-7)

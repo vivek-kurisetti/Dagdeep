@@ -33,6 +33,15 @@ Plus the **Data flow player**: animated, step-by-step views of how Spark splits 
 
 Progress is saved in the visitor's browser.
 
+## SQL Detective and Spark Lab
+
+- **🕵️ SQL Detective** (`#detective`): 8 story cases (midnight refunds, vanishing rows, a coupon ring, double-counted revenue, a ghost merchant, impossible travel, a runaway warehouse bill, missing inventory). Each case has its own seeded SQLite database (`mystery-data.js`) and a SQL console in the browser. Every clue is a multiple-choice question you answer by querying. `tests/validate.mjs` runs each clue's reference query and checks that the correct option matches its result.
+- **⚡ Spark Lab** (`#sparklab`): 43 PySpark puzzles: predict the output, pick the code, count the shuffles. The puzzles live in `tools/spark_lab/puzzles.py`, and `python3 tools/spark_lab/build.py` runs every snippet (including each wrong option's "mental model") on real PySpark to generate `spark-lab-data.js`. Rebuild after editing (needs Java 17+ and `pip install pyspark==3.5.3`). CI fails if the data file is out of sync with the puzzle list.
+
+## Publishing (Google Search and Google Play)
+
+`tools/build-site.sh` builds the deployable site and pre-renders about 450 crawlable pages (`/learn/…`, `/detective/…`, `/spark-lab/…`, `/flows/…`, `/privacy/`) plus `sitemap.xml` and `robots.txt`. The Play Store kit is in `twa/` (Bubblewrap config and an assetlinks template) and `store/` (icon, feature graphic, screenshots; regenerate them with `node tools/store-assets.mjs _site`). See **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for the steps that need your accounts.
+
 ## Files
 
 | File | What it is |

@@ -68,6 +68,27 @@ try {
     check(`daily ${t} (${id})`, !!(await pg.$(".q-dres")) && !pg.errs.length && await noScroll(pg), pg.errs.join(" | ")); await ctx.close();
   }
 
+  // SQL Detective: hub, console query, and a whole case played to "Case closed"
+  { const {ctx, pg} = await page(); await pg.goto(base + "#detective"); await pg.waitForSelector(".q-casecard");
+    const cards = await pg.locator(".q-casecard").count();
+    await pg.goto(base + "#detective/midnight-refunds"); await pg.waitForSelector("#mT .q-dtab", {timeout:20000});
+    await pg.fill("#mSql", "SELECT COUNT(*) AS n FROM refunds"); await pg.click("#mRun"); await pg.waitForSelector("#mOut table");
+    const steps = await pg.evaluate(() => MYSTERY.CASES[0].steps.map(s => s.opts.find(o => o[1] === 1)[0]));
+    for (const t of steps){ await pg.waitForSelector("#mNow .q-dopt"); await pg.locator("#mNow .q-dopt", {hasText:t}).first().click(); await pg.waitForTimeout(1000); }
+    await pg.waitForSelector(".q-closed", {timeout:8000}).catch(() => {});
+    check(`SQL Detective: ${cards} cases listed, console runs, case 1 closes`, cards >= 8 && !!(await pg.$(".q-closed")) && await pg.evaluate(() => QUEST.progress.mys["midnight-refunds"].s === MYSTERY.CASES[0].steps.length) && !pg.errs.length, pg.errs.join(" | "));
+    check("SQL Detective: no sideways scroll", await noScroll(pg)); await ctx.close(); }
+
+  // Spark Lab: hub + one puzzle of each kind solved (wrong picks are allowed, they just cost stars)
+  { const {ctx, pg} = await page(); await pg.goto(base + "#sparklab"); await pg.waitForSelector(".q-labcard"); const n = await pg.locator(".q-labcard").count(); let ok = true;
+    for (const id of ["filter-null", "anti-join", "plan-smj"]){
+      await pg.goto(base + "#sparklab/" + id); await pg.waitForSelector(".q-sopt");
+      const k = await pg.locator(".q-sopt").count();
+      for (let i = 0; i < k && !(await pg.$(".q-dres")); i++){ const b = pg.locator(".q-sopt").nth(i); if (await b.isEnabled()) await b.click(); }
+      ok = ok && !!(await pg.$(".q-dres")) && await noScroll(pg);
+    }
+    check(`Spark Lab: ${n} puzzles listed, output/code/plan puzzles solvable`, n >= 40 && ok && await pg.evaluate(() => Object.keys(QUEST.progress.spk).length === 3) && !pg.errs.length, pg.errs.join(" | ")); await ctx.close(); }
+
   // Data flows play to the end
   { const {ctx, pg} = await page(1280); await pg.goto(base + "#spark-stages"); await pg.waitForSelector("#steps button");
     const n = await pg.locator("#steps button").count(); for (let i = 1; i < n; i++) await pg.click("#next");

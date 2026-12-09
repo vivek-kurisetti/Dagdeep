@@ -50,7 +50,7 @@ const CAST = {priya:["Priya","Tech lead",205], arjun:["Arjun","Finance",28], rav
 const Q = window.QUEST = {data:{}, zones:ZONES, zone(id, def){ this.data[id] = def; }, more(id, levels){ const Z = this.data[id]; if (Z) Z.levels.push(...levels); }};
 const ld = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch(e){ return d; } };
 const raw = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
-const DEF_P = () => ({stars:{}, cards:{}, lv:{}, last:null, ms:{}, iv:{}, cs:{}, wk:{}, sd:{}, rd:{}, ach:{}, chest:{}, dp:{}, dg:{}});
+const DEF_P = () => ({stars:{}, cards:{}, lv:{}, last:null, ms:{}, iv:{}, cs:{}, wk:{}, sd:{}, rd:{}, ach:{}, chest:{}, dp:{}, dg:{}, mys:{}, spk:{}});
 const DEF_PR = () => ({xp:0, streak:0, last:null});
 let NS = "";
 const KQ = () => "dagdeep-quest-v1" + NS, KP = () => "dagdeep-profile-v1" + NS;
@@ -193,7 +193,7 @@ function addXP(n){
   const before = rank(PR.xp).name; PR.xp += n;
   const today = new Date().toISOString().slice(0, 10);
   if (PR.last !== today){ const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); PR.streak = PR.last === y ? (PR.streak || 0) + 1 : 1; PR.last = today; }
-  save(); if ((PR.streak || 0) >= 3) unlock("streak3");
+  save(); if ((PR.streak || 0) >= 3) unlock("roll3");
   const after = rank(PR.xp).name;
   if (after !== before){ toast(`Promoted to <b>${esc(after)}</b>`); confetti(); }
   goalBump("xp", n);
@@ -297,11 +297,15 @@ const ACH = [
   ["collector","🃏","Collector","Collect 10 concept cards"],
   ["hired","🤝","Hired!","Get a Strong hire in a mock interview"],
   ["lucky","🌟","Lucky chest","Find a rare drop in a mystery chest"],
-  ["streak3","📅","On a roll","Play 3 days in a row"],
+  ["roll3","📅","On a roll","Play 3 days in a row"],
   ["fresh","🔄","Clean slate","Start fresh from scratch"],
   ["pager","📟","Pager hero","Resolve your first on-call incident"],
   ["sherlock","🔎","Sherlock","Resolve an incident with no hints and no wrong calls"],
-  ["allround","💼","All-rounder","Finish one of every work-simulator type"]
+  ["allround","💼","All-rounder","Finish one of every work-simulator type"],
+  ["sleuth","🕵️","Case closed","Solve your first SQL Detective case"],
+  ["detective","🔍","Master detective","Close every SQL Detective case"],
+  ["spark10","⚡","Spark whisperer","Solve 10 Spark Lab puzzles"],
+  ["catalyst","🌩️","Catalyst","Solve every Spark Lab puzzle"]
 ];
 function unlock(k){
   if (!P.ach || P.ach[k]) return;
@@ -410,6 +414,8 @@ function mapView(){
     </section>
     ${todayCard()}
     ${nx ? `<a class="q-next" id="qNext" href="#mis-${nx.z}-${nx.i}"><span class="q-next-ic">${nx.M ? nx.M.icon : "🎬"}</span><div><small>${nx.i ? "Continue" : "Start here"} · ${esc(ZMAP[nx.z].title)} · mission ${nx.i + 1}</small><b>${nx.M ? esc(nx.M.title) : "Story mission"}</b>${nx.M ? `<p>${fm(nx.M.setup)}</p>` : ""}</div><span class="q-next-go">▶</span></a>` : ""}
+    <div class="q-homepair"><a class="q-ivhome q-new" href="#detective"><span>🕵️</span><div><b>SQL Detective</b><small>Solve mystery cases by querying a real database</small></div><span class="q-next-go">▶</span></a>
+    <a class="q-ivhome q-new" href="#sparklab"><span>⚡</span><div><b>Spark Lab</b><small>Predict what PySpark really returns, NULLs and all</small></div><span class="q-next-go">▶</span></a></div>
     ${homeWork()}
     <div class="q-homepair"><a class="q-ivhome" href="#interview"><span>🎤</span><div><b>Mock interviews</b><small>A full round for every topic, with model answers</small></div><span class="q-next-go">▶</span></a>
     <a class="q-ivhome" href="#design"><span>🏗️</span><div><b>System design</b><small>Design rounds, architectures and project ideas</small></div><span class="q-next-go">▶</span></a></div>
@@ -1816,6 +1822,20 @@ Q._ = {esc, fm, md, root, stars, save, P, PR, addXP, toast, confetti, unlock, sh
   window.addEventListener("unhandledrejection", ev => { const r = ev.reason || {}; if (/firebase|gstatic|google/i.test(String(r.stack || r.message || ""))) return; report(r.message || r, "promise", r.stack); });
   Q.report = report;
 })();
+// Load a section's scripts on first visit (in order, each once), then show it.
+const loaded = {};
+function lazy(files, ready, go, what){
+  if (ready()) return go();
+  root().innerHTML = `<div class="q-wrap"><p class="muted">Loading…</p></div>`;
+  const fail = () => { root().innerHTML = `<div class="q-wrap"><p>Couldn't load ${esc(what)}. Check your connection and refresh.</p></div>`; };
+  const next = i => {
+    if (i >= files.length) return ready() ? go() : fail();
+    if (loaded[files[i]]) return next(i + 1);
+    const sc = document.createElement("script"); sc.src = files[i];
+    sc.onload = () => { loaded[files[i]] = 1; next(i + 1); }; sc.onerror = fail; document.head.appendChild(sc);
+  };
+  next(0);
+}
 window.loadQuest = function(h){ try { loadQuestInner(h); } catch(e){ showError(e); } };
 function loadQuestInner(h){
   if (typeof showMode === "function") showMode("courses");
@@ -1828,13 +1848,9 @@ function loadQuestInner(h){
   else if ((m = h.match(/^case-([a-z]+)-(\d+)$/))) caseView(m[1], +m[2]);
   else if ((m = h.match(/^work-([a-z]+)-(\d+)$/))) workView(m[1], +m[2]);
   else if (h === "interview") ivHub();
-  else if (/^daily(\/[\d-]+)?$/.test(h)){
-    const go = () => Q.daily.route(h);
-    if (Q.daily) go();
-    else { root().innerHTML = `<div class="q-wrap"><p class="muted">Loading…</p></div>`; const fail = () => { root().innerHTML = `<div class="q-wrap"><p>Couldn't load the daily problem. Check your connection and refresh.</p></div>`; };
-      const load = (src, cb) => { const sc = document.createElement("script"); sc.src = src; sc.onload = cb; sc.onerror = fail; document.head.appendChild(sc); };
-      load("daily-data.js", () => load("daily.js", go)); }
-  }
+  else if (/^daily(\/[\d-]+)?$/.test(h)) lazy(["sqlkit.js", "daily-data.js", "daily.js"], () => Q.daily, () => Q.daily.route(h), "the daily problem");
+  else if (/^detective(\/[a-z0-9-]+)?$/.test(h)) lazy(["sqlkit.js", "mystery-data.js", "mystery.js"], () => Q.detective, () => Q.detective.route(h), "SQL Detective");
+  else if (/^sparklab(\/[a-z0-9-]+)?$/.test(h)) lazy(["spark-lab-data.js", "spark-lab.js"], () => Q.sparklab, () => Q.sparklab.route(h), "Spark Lab");
   else if (h === "about") aboutView();
   else if (/^(design(\/.*)?|sd-[a-z0-9-]+)$/.test(h)){
     // System design lives in design.js, loaded on first visit.

@@ -1,3 +1,10 @@
 node_modules/
 _site/
 functions/node_modules/
+twa/*.keystore
+twa/android.keystore
+twa/app/
+twa/build/
+twa/*.aab
+twa/*.apk
+__pycache__/

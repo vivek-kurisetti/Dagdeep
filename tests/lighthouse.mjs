@@ -16,7 +16,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const base = `http://localhost:${server.address().port}/`;
 const BUDGET = {accessibility:0.95, "best-practices":0.9, seo:0.9};
-const PAGES = ["#play", "#daily", "#zone-spark/learn"];
+const PAGES = ["#play", "#daily", "#zone-spark/learn", "#detective/midnight-refunds", "#sparklab/filter-null", "learn/spark/dataframes-are-recipes/", "spark-lab/running-sum-ties/"];
 
 const chrome = await chromeLauncher.launch({chromePath:process.env.CHROME || chromium.executablePath(), chromeFlags:["--headless=new", "--no-sandbox"]});
 const bad = [];

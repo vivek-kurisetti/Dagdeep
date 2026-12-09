@@ -1,12 +1,31 @@
 {
+  "id": "./",
   "name": "Dagdeep · Learn data & AI engineering by playing",
   "short_name": "Dagdeep",
-  "start_url": "./#play",
+  "description": "Learn data and AI engineering by playing: SQL mysteries, PySpark puzzles, daily interview prep, data flows and 26 topics from Spark and Kafka to RAG and agents.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./?source=pwa#play",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#15202b",
   "theme_color": "#15202b",
+  "categories": ["education", "productivity", "developer tools"],
   "icons": [
-    {"src": "img/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Today's problem", "short_name": "Daily", "url": "./?source=shortcut#daily", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]},
+    {"name": "SQL Detective", "short_name": "Detective", "url": "./?source=shortcut#detective", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Spark Lab", "short_name": "Spark Lab", "url": "./?source=shortcut#sparklab", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]}
+  ],
+  "screenshots": [
+    {"src": "img/shot-narrow-home.png", "sizes": "800x1600", "type": "image/png", "form_factor": "narrow", "label": "Home: daily goals and your next mission"},
+    {"src": "img/shot-narrow-detective.png", "sizes": "800x1600", "type": "image/png", "form_factor": "narrow", "label": "SQL Detective: solve a case by querying its database"},
+    {"src": "img/shot-wide-sparklab.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Spark Lab: predict what PySpark returns"}
   ]
 }
